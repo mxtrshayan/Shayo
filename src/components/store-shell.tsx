@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowUpRight,
   ArrowRight,
+  ChevronDown,
   Check,
   Heart,
   Menu,
@@ -35,7 +35,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
     );
     document
       .querySelectorAll(
-        ".section-top,.category-tile,.brand-note-inner,.faq-item,.footer-topline",
+        ".section-top,.category-tile,.brand-note-inner,.faq-item",
       )
       .forEach((el) => {
         el.classList.add("scroll-reveal");
@@ -87,36 +87,58 @@ export function StoreShell({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <div className="announcement">
-        A little upgrade goes a long way.{" "}
-        <span>
-          Free delivery over {money(shop.settings.freeDeliveryPaisa / 100)}
-        </span>
-        <ArrowUpRight size={12} />
-      </div>
+      {shop.settings.showAnnouncement && shop.settings.announcementText && (
+        <div className="announcement">
+          {shop.settings.announcementText}{" "}
+          <span>
+            Free delivery over {money(shop.settings.freeDeliveryPaisa / 100)}
+          </span>
+        </div>
+      )}
       <header className="store-header">
         <Link href="/" className="wordmark" aria-label="SHAYO home">
           {shop.settings.storeName.toLowerCase()}
-          <span>®</span>
         </Link>
         <nav
           className={menu ? "store-nav is-open" : "store-nav"}
           aria-label="Main navigation"
         >
           <Link href="/products" onClick={() => setMenu(false)}>
-            The collection
+            Shop
           </Link>
-          <Link
-            href="/products?category=Wireless%20Earbuds"
-            onClick={() => setMenu(false)}
-          >
-            Audio essentials
+          {shop.sale && (
+            <Link
+              href="/products?sale=1"
+              className="nav-sale"
+              onClick={() => setMenu(false)}
+            >
+              Sale
+            </Link>
+          )}
+          <Link href="/products?featured=1" onClick={() => setMenu(false)}>
+            Featured
           </Link>
+          <div className="nav-drop">
+            <button type="button" aria-haspopup="true">
+              Categories <ChevronDown size={13} />
+            </button>
+            <div className="nav-drop-menu">
+              {shop.categories.map((c) => (
+                <Link
+                  key={c}
+                  href={`/products?category=${encodeURIComponent(c)}`}
+                  onClick={() => setMenu(false)}
+                >
+                  {c}
+                </Link>
+              ))}
+            </div>
+          </div>
           <Link href="/about" onClick={() => setMenu(false)}>
-            Our story
+            About
           </Link>
           <Link href="/track" onClick={() => setMenu(false)}>
-            Track your order
+            Track order
           </Link>
         </nav>
         <div className="header-tools">
@@ -138,10 +160,10 @@ export function StoreShell({ children }: { children: ReactNode }) {
           <button
             className="bag-trigger"
             onClick={() => shop.setBagOpen(true)}
-            aria-label={`Open shopping bag, ${count} items`}
+            aria-label={`Open cart, ${count} items`}
           >
             <ShoppingBag size={18} />
-            <span className="bag-word">Bag</span>
+            <span className="bag-word">Cart</span>
             <b>{count}</b>
           </button>
           <button
@@ -156,75 +178,79 @@ export function StoreShell({ children }: { children: ReactNode }) {
       </header>
       <main id="main">{children}</main>
       <footer className="store-footer">
-        <div className="footer-topline">
-          <p>
-            Better tech.
-            <br />
-            <span>Better every day.</span>
-          </p>
-          <a
-            href={whatsapp(shop.settings.whatsappNumber)}
-            target="_blank"
-            rel="noreferrer"
-            className="round-link"
-            aria-label="Chat with SHAYO on WhatsApp"
-          >
-            <ArrowUpRight size={30} />
-          </a>
-        </div>
         <div className="footer-columns">
           <div>
             <Link href="/" className="wordmark">
               {shop.settings.storeName.toLowerCase()}
-              <span>®</span>
             </Link>
-            <p>
-              Thoughtful little upgrades.
-              <br />
-              Delivered across Pakistan.
-            </p>
+            <p>{shop.settings.tagline}</p>
             <a
               href={whatsapp(shop.settings.whatsappNumber)}
               target="_blank"
               rel="noreferrer"
             >
-              <MessageCircle size={14} /> Say hello on WhatsApp
+              <MessageCircle size={14} /> Chat on WhatsApp
             </a>
+            {shop.settings.contactEmail && (
+              <a href={`mailto:${shop.settings.contactEmail}`}>
+                {shop.settings.contactEmail}
+              </a>
+            )}
           </div>
           <div>
-            <b>Explore</b>
-            <Link href="/products">The collection</Link>
-            <Link href="/products?saved=1">Your saved picks</Link>
-            <Link href="/about">Our story</Link>
+            <b>Shop</b>
+            <Link href="/products">All products</Link>
+            {shop.sale && <Link href="/products?sale=1">Sale</Link>}
+            {shop.categories.slice(0, 5).map((c) => (
+              <Link
+                key={c}
+                href={`/products?category=${encodeURIComponent(c)}`}
+              >
+                {c}
+              </Link>
+            ))}
           </div>
           <div>
-            <b>Here to help</b>
+            <b>Help</b>
             <Link href="/track">Track an order</Link>
             <Link href="/help">Delivery & returns</Link>
             <Link href="/help#privacy">Privacy</Link>
-            <a href={whatsapp(shop.settings.whatsappNumber)}>Get in touch ↗</a>
+            <Link href="/about">About us</Link>
           </div>
           <div>
-            <b>A simpler way to pay</b>
+            <b>Delivery & payment</b>
             <p>
-              Cash on delivery, nationwide.
+              Delivery in {shop.settings.deliveryCity} only.
               <br />
-              Wallet transfers when enabled.
+              {shop.settings.codEnabled ? "Cash on delivery available." : "Pay by wallet transfer."}
             </p>
-            <div className="payment-tags">
-              <span>COD</span>
-              <span>PKR</span>
-              <span>PAKISTAN</span>
+            {shop.settings.businessHours && (
+              <p>{shop.settings.businessHours}</p>
+            )}
+            {shop.settings.storeAddress && <p>{shop.settings.storeAddress}</p>}
+            <div className="social-links">
+              {(
+                [
+                  ["Instagram", shop.settings.instagramUrl],
+                  ["Facebook", shop.settings.facebookUrl],
+                  ["TikTok", shop.settings.tiktokUrl],
+                  ["YouTube", shop.settings.youtubeUrl],
+                  ["LinkedIn", shop.settings.linkedinUrl],
+                ] as const
+              )
+                .filter(([, url]) => url)
+                .map(([label, url]) => (
+                  <a key={label} href={url!} target="_blank" rel="noreferrer">
+                    {label}
+                  </a>
+                ))}
             </div>
-            <Link href="https://www.shyonlabs.tech/" target="_blank">
-              Part of ShyonLabs ↗
-            </Link>
           </div>
         </div>
         <div className="footer-bottomline">
-          <span>© 2026 SHAYO. A little better, every day.</span>
-          <span>Designed with care in Pakistan.</span>
-          <Link href="/admin">Store admin ↗</Link>
+          <span>© 2026 {shop.settings.storeName}. All rights reserved.</span>
+          <span>{shop.settings.tagline}</span>
+          <Link href="/admin">Admin</Link>
         </div>
       </footer>
       {shop.toast && (
@@ -251,7 +277,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
           >
             <div className="bag-head">
               <h2 id="bag-title">
-                Your good picks <span>({count})</span>
+                Your cart <span>({count})</span>
               </h2>
               <button
                 ref={close}
@@ -269,12 +295,11 @@ export function StoreShell({ children }: { children: ReactNode }) {
                   <p>
                     {remaining ? (
                       <>
-                        You’re <b>{money(remaining)}</b> away from free
-                        delivery.
+                        Add <b>{money(remaining)}</b> more for free delivery.
                       </>
                     ) : (
                       <>
-                        Good news. <b>Delivery is on us.</b>
+                        <b>You get free delivery.</b>
                       </>
                     )}
                   </p>
@@ -339,34 +364,34 @@ export function StoreShell({ children }: { children: ReactNode }) {
                     <b>{money(total)}</b>
                   </p>
                   <small>
-                    Delivery calculated at checkout. All prices in PKR.
+                    Delivery is added at checkout. Prices are in PKR.
                   </small>
                   <Link
                     href="/checkout"
                     className="button primary full"
                     onClick={() => shop.setBagOpen(false)}
                   >
-                    Let’s check out <ArrowRight size={17} />
+                    Checkout <ArrowRight size={17} />
                   </Link>
                   <button
                     className="underlink"
                     onClick={() => shop.setBagOpen(false)}
                   >
-                    Keep exploring
+                    Continue shopping
                   </button>
                 </div>
               </>
             ) : (
               <div className="empty-state">
                 <ShoppingBag size={40} />
-                <h3>A little room for something good.</h3>
-                <p>Your next everyday essential is waiting.</p>
+                <h3>Your cart is empty</h3>
+                <p>Add a product to get started.</p>
                 <Link
                   className="button primary"
                   href="/products"
                   onClick={() => shop.setBagOpen(false)}
                 >
-                  Explore the collection <ArrowRight size={16} />
+                  Browse products <ArrowRight size={16} />
                 </Link>
               </div>
             )}

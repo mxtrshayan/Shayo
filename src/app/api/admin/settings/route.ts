@@ -27,6 +27,22 @@ const schema = z
     facebookUrl: url,
     instagramUrl: url,
     linkedinUrl: url,
+    tiktokUrl: url,
+    youtubeUrl: url,
+    showAnnouncement: z.boolean(),
+    announcementText: z.string().trim().max(160).default(""),
+    heroSubtitle: z.string().trim().min(2).max(240),
+    contactEmail: z
+      .string()
+      .trim()
+      .max(120)
+      .refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Enter a valid email.")
+      .default(""),
+    businessHours: z.string().trim().max(160).default(""),
+    storeAddress: z.string().trim().max(240).default(""),
+    deliveryCity: z.string().trim().min(2).max(60),
+    deliveryNote: z.string().trim().min(2).max(240),
+    codEnabled: z.boolean(),
   })
   .refine((v) => Boolean(v.jazzcashTitle) === Boolean(v.jazzcashNumber), {
     message: "Add both JazzCash account title and number, or leave both empty.",
@@ -69,6 +85,14 @@ export async function PATCH(request: Request) {
         ...parsed.data,
         jazzcashTitle: parsed.data.jazzcashTitle || null,
         jazzcashNumber: parsed.data.jazzcashNumber || null,
+        facebookUrl: parsed.data.facebookUrl || null,
+        instagramUrl: parsed.data.instagramUrl || null,
+        linkedinUrl: parsed.data.linkedinUrl || null,
+        tiktokUrl: parsed.data.tiktokUrl || null,
+        youtubeUrl: parsed.data.youtubeUrl || null,
+        contactEmail: parsed.data.contactEmail || null,
+        businessHours: parsed.data.businessHours || null,
+        storeAddress: parsed.data.storeAddress || null,
       };
       const saved = await tx.storeSettings.upsert({
         where: { id: "default" },

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { slugify as baseSlug } from "@/lib/slug";
 import { authorizedAdmin, readBody, validOrigin } from "../security";
 const imagePath = z
   .string()
@@ -16,7 +17,8 @@ const productSchema = z
   .object({
     id: z.string().min(1).optional(),
     name: z.string().trim().min(2).max(120),
-    category: z.string().trim().min(2).max(60),
+    category: z.string().trim().min(2, "Select a category.").max(60),
+    saleId: z.string().trim().max(60).nullable().optional(),
     sku: z.string().trim().min(2).max(60),
     price: z.number().positive().max(10000000),
     originalPrice: z.number().positive().max(10000000).nullable().optional(),
@@ -33,11 +35,7 @@ const productSchema = z
     message: "Compare-at price must be at least the selling price.",
     path: ["originalPrice"],
   });
-const slugify = (value: string) =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+const slugify = baseSlug;
 export async function GET() {
   if (!(await authorizedAdmin()))
     return NextResponse.json(
@@ -45,7 +43,11 @@ export async function GET() {
       { status: 401 },
     );
   const products = await prisma.product.findMany({
-    include: { category: true, images: { orderBy: { sortOrder: "asc" } } },
+    include: {
+      category: true,
+      sale: { select: { id: true, title: true } },
+      images: { orderBy: { sortOrder: "asc" } },
+    },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json({ products });
@@ -80,16 +82,20 @@ export async function POST(request: Request) {
         ? await tx.product.findUnique({ where: { id: input.id } })
         : null;
       if (input.id && !previous) throw new Error("Product not found.");
-      const category = await tx.category.upsert({
-        where: { slug: slugify(input.category) },
-        update: { name: input.category },
-        create: { name: input.category, slug: slugify(input.category) },
+      const category = await tx.category.findFirst({
+        where: {
+          OR: [{ name: input.category }, { slug: slugify(input.category) }],
+        },
       });
+      if (!category) throw new Error("Select a category from the list.");
+      if (input.saleId && !(await tx.sale.findUnique({ where: { id: input.saleId } })))
+        throw new Error("Selected sale was not found.");
       const data = {
         name: input.name,
         slug: previous?.slug ?? `${slugify(input.name)}-${slugify(input.sku)}`,
         sku: input.sku,
         categoryId: category.id,
+        saleId: input.saleId || null,
         pricePaisa: Math.round(input.price * 100),
         originalPrice: input.originalPrice
           ? Math.round(input.originalPrice * 100)
@@ -155,7 +161,7 @@ export async function POST(request: Request) {
       {
         error: message.includes("Unique")
           ? "This SKU or category already exists."
-          : message === "Product not found."
+          : ["Product not found.", "Select a category from the list.", "Selected sale was not found."].includes(message)
             ? message
             : "Unable to save product. Check the details and try again.",
       },

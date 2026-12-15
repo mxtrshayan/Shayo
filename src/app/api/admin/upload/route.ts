@@ -4,6 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { authorizedAdmin, validOrigin } from "../security";
+import { checkDimensions, imageSpecs } from "@/lib/image-spec";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024;
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
     );
 
   let file: FormDataEntryValue | null;
+  let kind: "product" | "banner" = "product";
   try {
     // Bound the whole multipart stream, including requests without Content-Length.
     const reader = request.body?.getReader();
@@ -61,6 +63,7 @@ export async function POST(request: Request) {
       headers: { "Content-Type": request.headers.get("content-type")! },
     }).formData();
     file = form.get("image");
+    kind = form.get("kind") === "banner" ? "banner" : "product";
   } catch {
     return NextResponse.json(
       { error: "The image upload could not be read. Choose the file again." },
@@ -99,12 +102,18 @@ export async function POST(request: Request) {
         { error: "Use a single, non-animated JPG, PNG or WebP image." },
         { status: 400 },
       );
+    const rotated = (metadata.orientation ?? 1) >= 5;
+    const width = (rotated ? metadata.height : metadata.width) ?? 0;
+    const height = (rotated ? metadata.width : metadata.height) ?? 0;
+    const sizeError = checkDimensions(width, height, imageSpecs[kind]);
+    if (sizeError)
+      return NextResponse.json({ error: sizeError }, { status: 400 });
     // Decode fully, orient correctly and write a fresh image without EXIF metadata.
     output = await image
       .rotate()
       .resize({
-        width: 1800,
-        height: 1800,
+        width: kind === "banner" ? 2400 : 1800,
+        height: kind === "banner" ? 1200 : 1800,
         fit: "inside",
         withoutEnlargement: true,
       })

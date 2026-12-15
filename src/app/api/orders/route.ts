@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { effectivePricePaisa } from "@/lib/sale";
 
 const orderSchema = z.object({
   items: z
@@ -107,8 +108,18 @@ export async function POST(request: Request) {
           "JazzCash is not available. Please choose cash on delivery.",
         );
       }
+      const deliveryCity = settings?.deliveryCity ?? "Karachi";
+      if (input.city.trim().toLowerCase() !== deliveryCity.toLowerCase())
+        throw new CheckoutError(
+          `We only deliver in ${deliveryCity} right now.`,
+        );
+      if (input.paymentMethod === "COD" && settings?.codEnabled === false)
+        throw new CheckoutError(
+          "Cash on delivery is not available. Please choose another payment method.",
+        );
       const products = await tx.product.findMany({
         where: { id: { in: [...quantities.keys()] }, published: true },
+        include: { sale: true },
       });
       if (products.length !== quantities.size)
         throw new CheckoutError(
@@ -120,10 +131,15 @@ export async function POST(request: Request) {
           throw new CheckoutError(
             `${product.name} has only ${product.stockQuantity} available. Please update your bag.`,
           );
+        const unitPricePaisa = effectivePricePaisa(
+          product.pricePaisa,
+          product.sale,
+        );
         return {
           product,
           quantity,
-          lineTotalPaisa: product.pricePaisa * quantity,
+          unitPricePaisa,
+          lineTotalPaisa: unitPricePaisa * quantity,
         };
       });
       const subtotalPaisa = lines.reduce(
@@ -169,7 +185,7 @@ export async function POST(request: Request) {
               productName: line.product.name,
               sku: line.product.sku,
               quantity: line.quantity,
-              unitPricePaisa: line.product.pricePaisa,
+              unitPricePaisa: line.unitPricePaisa,
               lineTotalPaisa: line.lineTotalPaisa,
             })),
           },

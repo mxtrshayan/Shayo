@@ -17,7 +17,7 @@ import { useShop } from "@/components/shop-provider";
 import { money, whatsapp } from "@/lib/shop";
 export default function Checkout() {
   const shop = useShop(),
-    [method, setMethod] = useState("COD"),
+    [chosen, setMethod] = useState<string | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState<{
@@ -26,6 +26,20 @@ export default function Checkout() {
     } | null>(null),
     [phone, setPhone] = useState("");
   const key = useRef("");
+  const city = shop.settings.deliveryCity;
+  const methods: string[][] = [
+    ...(shop.settings.codEnabled
+      ? [["COD", "Cash on delivery", "Pay the rider when your order arrives."]]
+      : []),
+    ...(shop.settings.easypaisaNumber && shop.settings.easypaisaTitle
+      ? [["EASYPAISA", "Easypaisa", "Send the payment first, then enter the transaction ID."]]
+      : []),
+    ...(shop.settings.jazzcashNumber && shop.settings.jazzcashTitle
+      ? [["JAZZCASH", "JazzCash", "Send the payment first, then enter the transaction ID."]]
+      : []),
+  ];
+  const method =
+    chosen && methods.some((m) => m[0] === chosen) ? chosen : (methods[0]?.[0] ?? "COD");
   const items = shop.lines.map((x) => ({
       ...x,
       p: shop.products.find((p) => p.id === x.productId),
@@ -51,8 +65,10 @@ export default function Checkout() {
           items: shop.lines,
           customerName: f.get("customerName"),
           phone,
-          city: f.get("city"),
-          address: f.get("address"),
+          city,
+          address: [f.get("area"), f.get("address")]
+            .filter(Boolean)
+            .join(", "),
           instructions: f.get("instructions"),
           paymentMethod: method,
           transactionRef: f.get("transactionRef") || undefined,
@@ -83,13 +99,10 @@ export default function Checkout() {
           <span className="success-icon">
             <Check size={32} />
           </span>
-          <div className="eyebrow">A GOOD THING IS ON ITS WAY.</div>
-          <h1>
-            You’re all set<span>.</span>
-          </h1>
+          <h1>Order placed</h1>
           <p>
-            Thanks for choosing SHAYO. We’ll contact you to confirm your order
-            and delivery details.
+            Thank you. We will call or message you on WhatsApp to confirm your
+            order and delivery.
           </p>
           <div className="confirmation-card">
             <span>Your order number</span>
@@ -98,8 +111,8 @@ export default function Checkout() {
               Total <b>{money(success.totalPaisa / 100)}</b>
             </p>
             <small>
-              Keep your order number and use your checkout mobile number to
-              track progress.
+              Save this number. Use it with your mobile number to track your
+              order.
             </small>
           </div>
           <div className="success-actions">
@@ -107,14 +120,14 @@ export default function Checkout() {
               Track your order <ArrowRight size={17} />
             </Link>
             <Link href="/products" className="button outline">
-              Keep exploring
+              Continue shopping
             </Link>
           </div>
           <a
             href={whatsapp(shop.settings.whatsappNumber)}
             className="arrow-link"
           >
-            Need anything? We’re here to help ↗
+            Questions? Chat with us on WhatsApp
           </a>
         </section>
       </StoreShell>
@@ -123,23 +136,21 @@ export default function Checkout() {
     <StoreShell>
       <section className="checkout-page page-width">
         <Link href="/products" className="arrow-link back">
-          <ArrowLeft size={15} /> Continue shopping
+          <ArrowLeft size={15} /> Back to shopping
         </Link>
-        <div className="eyebrow">A FEW DETAILS. THEN YOU’RE GOOD TO GO.</div>
-        <h1>
-          Your next
-          <br />
-          <span>good day starts here.</span>
-        </h1>
+        <h1>Checkout</h1>
+        <p className="checkout-intro">
+          No account needed. We deliver in {city} only.
+        </p>
         {shop.loading ? (
           <div className="skeleton" />
         ) : shop.lines.length === 0 ? (
           <div className="empty-state">
             <ShoppingBag size={38} />
-            <h2>Your bag is waiting.</h2>
-            <p>Add an everyday upgrade to get started.</p>
+            <h2>Your cart is empty</h2>
+            <p>Add a product to place an order.</p>
             <Link className="button primary" href="/products">
-              Find your next favourite <ArrowRight size={16} />
+              Browse products <ArrowRight size={16} />
             </Link>
           </div>
         ) : (
@@ -147,9 +158,9 @@ export default function Checkout() {
             <div className="checkout-form">
               <div className="checkout-section">
                 <h2>
-                  <span>01</span> Where should the good stuff go?
+                  <span>1</span> Contact and delivery
                 </h2>
-                <p>No account needed. Just the essentials.</p>
+                <p>We will use these details to confirm and deliver your order.</p>
                 <div className="form-grid">
                   <label>
                     Full name
@@ -179,25 +190,29 @@ export default function Checkout() {
                       }
                       required
                     />
-                    <small>For order confirmation and tracking</small>
+                    <small>We confirm your order on this number</small>
                   </label>
-                  <label className="span-2">
+                  <label>
                     City
+                    <input value={city} readOnly aria-readonly="true" />
+                    <small>{shop.settings.deliveryNote}</small>
+                  </label>
+                  <label>
+                    Area
                     <input
-                      name="city"
-                      autoComplete="address-level2"
-                      placeholder="e.g. Karachi"
-                      minLength={2}
+                      name="area"
+                      autoComplete="address-level3"
+                      placeholder="e.g. Gulshan-e-Iqbal, DHA, Nazimabad"
                       maxLength={80}
                       required
                     />
                   </label>
                   <label className="span-2">
-                    Delivery address
+                    Full address
                     <textarea
                       name="address"
                       autoComplete="street-address"
-                      placeholder="House / flat, street, area and nearby landmark"
+                      placeholder="House or flat number, street, nearby landmark"
                       minLength={8}
                       maxLength={300}
                       rows={3}
@@ -205,11 +220,11 @@ export default function Checkout() {
                     />
                   </label>
                   <label className="span-2">
-                    Anything we should know? <span>(optional)</span>
+                    Note for delivery <span>(optional)</span>
                     <textarea
                       name="instructions"
                       maxLength={300}
-                      placeholder="Delivery instructions or a note for our team"
+                      placeholder="For example: call before arriving"
                       rows={2}
                     />
                   </label>
@@ -217,37 +232,11 @@ export default function Checkout() {
               </div>
               <div className="checkout-section">
                 <h2>
-                  <span>02</span> Pay your way.
+                  <span>2</span> Payment
                 </h2>
-                <p>Choose what’s easiest for you.</p>
+                <p>Choose how you want to pay.</p>
                 <div className="payment-methods">
-                  {[
-                    [
-                      "COD",
-                      "Cash on delivery",
-                      "Pay the courier when it arrives.",
-                    ],
-                    ...(shop.settings.easypaisaNumber &&
-                    shop.settings.easypaisaTitle
-                      ? [
-                          [
-                            "EASYPAISA",
-                            "Easypaisa",
-                            "Transfer first. We verify it manually.",
-                          ],
-                        ]
-                      : []),
-                    ...(shop.settings.jazzcashNumber &&
-                    shop.settings.jazzcashTitle
-                      ? [
-                          [
-                            "JAZZCASH",
-                            "JazzCash",
-                            "Transfer first. We verify it manually.",
-                          ],
-                        ]
-                      : []),
-                  ].map(([value, label, desc]) => (
+                  {methods.map(([value, label, desc]) => (
                     <label
                       className={
                         method === value
@@ -287,12 +276,11 @@ export default function Checkout() {
                         : shop.settings.jazzcashNumber}
                     </p>
                     <p>
-                      Complete the transfer in your wallet app, then enter its
-                      reference below. Your payment stays pending until our team
-                      verifies it.
+                      Send the payment from your wallet app, then enter the
+                      transaction ID below. We confirm it before dispatch.
                     </p>
                     <label>
-                      Transfer reference
+                      Transaction ID
                       <input
                         name="transactionRef"
                         required
@@ -306,7 +294,7 @@ export default function Checkout() {
               </div>
             </div>
             <aside className="order-summary">
-              <h2>Excellent choices.</h2>
+              <h2>Order summary</h2>
               <div>
                 {items.map((x) => (
                   <div className="summary-item" key={x.productId}>
@@ -356,7 +344,7 @@ export default function Checkout() {
                 </p>
                 <p>
                   <span>Delivery</span>
-                  <b>{delivery ? money(delivery) : "On us"}</b>
+                  <b>{delivery ? money(delivery) : "Free"}</b>
                 </p>
                 <p className="grand-total">
                   <span>
@@ -382,25 +370,25 @@ export default function Checkout() {
                 className="button primary full"
               >
                 {busy
-                  ? "Placing your order…"
+                  ? "Placing order…"
                   : `Place order · ${money(subtotal + delivery)}`}{" "}
                 {!busy && <ArrowRight size={17} />}
               </button>
               <p className="checkout-fineprint">
-                <LockKeyhole size={13} /> Your details stay private. No account
-                required.
+                <LockKeyhole size={13} /> Your details are only used for this
+                order.
               </p>
               <p className="checkout-agreement">
                 By ordering, you agree to our{" "}
-                <Link href="/help">delivery and returns information</Link>.
+                <Link href="/help">delivery and returns policy</Link>.
               </p>
               <div className="checkout-support">
                 <PackageCheck size={18} />
                 <p>
-                  Real people, every step of the way.
+                  Need help with your order?
                   <br />
                   <a href={whatsapp(shop.settings.whatsappNumber)}>
-                    Ask us anything on WhatsApp ↗
+                    Chat on WhatsApp
                   </a>
                 </p>
               </div>

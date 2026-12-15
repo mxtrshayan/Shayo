@@ -6,11 +6,19 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { defaultSettings, type Product, type StoreSettings } from "@/lib/shop";
+import {
+  defaultCategories,
+  defaultSettings,
+  type Product,
+  type SaleInfo,
+  type StoreSettings,
+} from "@/lib/shop";
 type Line = { productId: string; quantity: number };
 type Shop = {
   products: Product[];
   settings: StoreSettings;
+  categories: string[];
+  sale: SaleInfo | null;
   loading: boolean;
   error: string;
   lines: Line[];
@@ -29,6 +37,8 @@ const Context = createContext<Shop | null>(null);
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>([]),
     [settings, setSettings] = useState(defaultSettings),
+    [categories, setCategories] = useState(defaultCategories),
+    [sale, setSale] = useState<SaleInfo | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
   const [lines, setLines] = useState<Line[]>([]),
@@ -45,7 +55,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       if (!a.ok || !b.ok)
         throw Error("The store could not load. Please try again.");
       setProducts((await a.json()).products);
-      setSettings((await b.json()).settings);
+      const store = await b.json();
+      setSettings({ ...defaultSettings, ...store.settings });
+      setCategories(store.categories ?? defaultCategories);
+      setSale(store.sale ?? null);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to connect.");
@@ -79,6 +92,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     }
   }, [lines, saved, ready]);
   useEffect(() => {
+    document.title = `${settings.storeName} — ${settings.tagline}`;
+  }, [settings.storeName, settings.tagline]);
+  useEffect(() => {
     if (toast) {
       const t = setTimeout(() => setToast(""), 3500);
       return () => clearTimeout(t);
@@ -103,6 +119,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       value={{
         products,
         settings,
+        categories,
+        sale,
         loading,
         error,
         lines,

@@ -6,12 +6,14 @@ import {
   Package,
   ShoppingBag,
   Settings,
+  Tag,
   ArrowUpRight,
 } from "lucide-react";
 import s from "./admin.module.css";
 const links = [
   { href: "/admin", title: "Overview", Icon: LayoutDashboard },
   { href: "/admin/products", title: "Products", Icon: Package },
+  { href: "/admin/sales", title: "Sales", Icon: Tag },
   { href: "/admin/orders", title: "Orders", Icon: ShoppingBag },
   { href: "/admin/settings", title: "Settings", Icon: Settings },
 ];

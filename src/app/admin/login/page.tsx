@@ -37,7 +37,7 @@ export default function AdminLogin() {
         </Link>
         <div>
           <div className={s.eyebrow} style={{ color: "#99998e" }}>
-            Behind the good tech
+            Store admin
           </div>
           <h2>
             Your store.
@@ -69,9 +69,7 @@ export default function AdminLogin() {
           </div>
           <h1>Welcome back.</h1>
           <p className={s.muted}>
-            A good day for good business.
-            <br />
-            Sign in to your store workspace.
+            Sign in to manage your store.
           </p>
           <form onSubmit={submit}>
             <label className={s.field}>

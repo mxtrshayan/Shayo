@@ -11,13 +11,17 @@ function Collection() {
   const [category, setCategory] = useState(params.get("category") || "All"),
     [query, setQuery] = useState(""),
     [sort, setSort] = useState("featured");
-  const onlySaved = params.get("saved") === "1";
-  const categories = ["All", ...new Set(shop.products.map((p) => p.category))];
+  const onlySaved = params.get("saved") === "1",
+    onlySale = params.get("sale") === "1",
+    onlyFeatured = params.get("featured") === "1";
+  const categories = ["All", ...shop.categories];
   const products = shop.products
     .filter(
       (p) =>
         (category === "All" || p.category === category) &&
         (!onlySaved || shop.saved.includes(p.id)) &&
+        (!onlySale || p.salePercent) &&
+        (!onlyFeatured || p.featured) &&
         `${p.name} ${p.category}`.toLowerCase().includes(query.toLowerCase()),
     )
     .sort((a, b) =>
@@ -32,17 +36,33 @@ function Collection() {
   return (
     <StoreShell>
       <section className="collection-hero page-width">
-        <div className="eyebrow">THE SHAYO COLLECTION</div>
         <h1>
-          {onlySaved ? "Your saved" : "Find your"}
-          <br />
-          <span>{onlySaved ? "good things." : "everyday upgrade."}</span>
+          {onlySaved
+            ? "Saved products"
+            : onlySale
+              ? (shop.sale?.title ?? "Sale")
+              : onlyFeatured
+                ? "Featured products"
+                : category !== "All"
+                  ? category
+                  : "All products"}
         </h1>
-        <p>
-          Good design. Useful details. Prices that make sense.
-          <br />A thoughtfully chosen collection, made for your real life.
-        </p>
-        <span className="collection-asterisk">✳</span>
+        {onlySale && shop.sale?.bannerImage && (
+          <img
+            className="sale-banner"
+            src={shop.sale.bannerImage}
+            alt={shop.sale.title}
+          />
+        )}
+        {onlySale && shop.sale && (
+          <p>
+            {shop.sale.discountPercent}% off
+            {shop.sale.description ? `. ${shop.sale.description}` : "."}
+          </p>
+        )}
+        {onlySale && !shop.sale && !shop.loading && (
+          <p>There is no sale running right now. Check back soon.</p>
+        )}
       </section>
       <section className="catalog page-width">
         <div className="catalog-toolbar">
@@ -50,7 +70,7 @@ function Collection() {
             <Search size={18} />
             <input
               autoFocus={params.get("search") === "1"}
-              placeholder="Find your next favourite…"
+              placeholder="Search products"
               aria-label="Search collection"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -69,7 +89,7 @@ function Collection() {
             <SlidersHorizontal size={15} />
             <span className="sr-only">Sort products</span>
             <select value={sort} onChange={(e) => setSort(e.target.value)}>
-              <option value="featured">Featured picks</option>
+              <option value="featured">Featured</option>
               <option value="low">Price: low to high</option>
               <option value="high">Price: high to low</option>
               <option value="name">Name: A to Z</option>
@@ -83,13 +103,12 @@ function Collection() {
               className={category === c ? "selected" : ""}
               onClick={() => setCategory(c)}
             >
-              {c === "All" ? "All the good stuff" : c}
+              {c === "All" ? "All" : c}
             </button>
           ))}
         </div>
         <p className="result-count">
-          {products.length} good {products.length === 1 ? "thing" : "things"}
-          {onlySaved ? " saved for later" : ""}
+          {products.length} {products.length === 1 ? "product" : "products"}
         </p>
         {shop.loading ? (
           <div className="product-grid">
@@ -113,13 +132,11 @@ function Collection() {
         ) : (
           <div className="empty-state">
             <Search size={35} />
-            <h2>
-              {onlySaved ? "Save something you love." : "No matches just yet."}
-            </h2>
+            <h2>{onlySaved ? "Nothing saved yet" : "No products found"}</h2>
             <p>
               {onlySaved
-                ? "Tap the heart on any product to keep it here."
-                : "Try a different search or explore another category."}
+                ? "Tap the heart on a product to save it here."
+                : "Try a different search or category."}
             </p>
             <button
               className="button primary"
@@ -143,7 +160,7 @@ function CollectionRoute() {
 export default function ProductsPage() {
   return (
     <Suspense
-      fallback={<div className="empty-state">Finding the good stuff…</div>}
+      fallback={<div className="empty-state">Loading products…</div>}
     >
       <CollectionRoute />
     </Suspense>

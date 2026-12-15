@@ -60,11 +60,8 @@ export default function Track() {
   return (
     <StoreShell>
       <section className="track-page page-width">
-        <div className="eyebrow">GOOD THINGS ARE WORTH KEEPING TRACK OF.</div>
         <h1>
-          Where’s my
-          <br />
-          <span>everyday upgrade?</span>
+Track your order
         </h1>
         <p>
           Enter your order number and the mobile number you used at checkout.
@@ -91,7 +88,7 @@ export default function Track() {
             />
           </label>
           <button className="button primary" disabled={busy}>
-            {busy ? "Checking…" : "Find my order"}
+            {busy ? "Checking…" : "Track order"}
             <ArrowRight size={17} />
           </button>
         </form>

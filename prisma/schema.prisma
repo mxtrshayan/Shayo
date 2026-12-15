@@ -11,8 +11,24 @@ model Category {
   name      String    @unique
   slug      String    @unique
   products  Product[]
+  sortOrder Int       @default(0)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+}
+
+model Sale {
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  description     String?
+  discountPercent Int
+  bannerImage     String?
+  active          Boolean   @default(true)
+  startsAt        DateTime  @default(now())
+  endsAt          DateTime?
+  products        Product[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 }
 
 model Product {
@@ -31,6 +47,8 @@ model Product {
   warranty        String?
   categoryId      String
   category        Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  saleId          String?
+  sale            Sale?                  @relation(fields: [saleId], references: [id], onDelete: SetNull)
   images          ProductImage[]
   specifications  ProductSpecification[]
   orderItems      OrderItem[]
@@ -152,6 +170,18 @@ model StoreSettings {
   facebookUrl        String?
   instagramUrl       String?
   linkedinUrl        String?
+  tiktokUrl          String?
+  youtubeUrl         String?
+  showAnnouncement   Boolean @default(true)
+  announcementText   String  @default("Delivery available in Karachi only.")
+  heroTitle          String  @default("Phone accessories and gadgets in Karachi")
+  heroSubtitle       String  @default("Chargers, power banks, cables, earbuds and more. Cash on delivery across Karachi.")
+  contactEmail       String?
+  businessHours      String?
+  storeAddress       String?
+  deliveryCity       String  @default("Karachi")
+  deliveryNote       String  @default("We deliver in Karachi only. We call you to confirm before dispatch.")
+  codEnabled         Boolean @default(true)
   updatedAt          DateTime @updatedAt
 }
 

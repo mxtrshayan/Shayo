@@ -10,11 +10,13 @@ import {
   Upload,
 } from "lucide-react";
 import s from "../../admin.module.css";
+import { checkDimensions, productImageSpec } from "@/lib/image-spec";
 type Product = {
   id: string;
   name: string;
   sku: string;
   category: { name: string };
+  sale?: { id: string; title: string } | null;
   pricePaisa: number;
   originalPrice: number | null;
   stockQuantity: number;
@@ -29,6 +31,7 @@ type Product = {
 const empty = {
   name: "",
   category: "",
+  saleId: "",
   sku: "",
   price: "",
   originalPrice: "",
@@ -53,7 +56,10 @@ export default function Products() {
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
     [uploading, setUploading] = useState(false),
-    [uploadError, setUploadError] = useState("");
+    [uploadError, setUploadError] = useState(""),
+    [categories, setCategories] = useState<string[]>([]),
+    [sales, setSales] = useState<{ id: string; title: string; discountPercent: number }[]>([]),
+    [newCategory, setNewCategory] = useState("");
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/admin/products");
@@ -73,7 +79,34 @@ export default function Products() {
   }, []);
   useEffect(() => {
     void load();
+    void fetch("/api/admin/categories")
+      .then((r) => r.json())
+      .then((d) => setCategories((d.categories ?? []).map((c: { name: string }) => c.name)))
+      .catch(() => {});
+    void fetch("/api/admin/sales")
+      .then((r) => r.json())
+      .then((d) => setSales(d.sales ?? []))
+      .catch(() => {});
   }, [load]);
+  async function addCategory() {
+    const name = newCategory.trim();
+    if (!name) return;
+    const response = await fetch("/api/admin/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      setUploadError("");
+      setMessage(data.error ?? "Unable to add category.");
+      setError(true);
+      return;
+    }
+    setCategories((c) => [...c, data.category.name]);
+    change("category", data.category.name);
+    setNewCategory("");
+  }
   function change(key: keyof typeof empty, value: string | boolean) {
     setForm((current) => ({ ...current, [key]: value }));
   }
@@ -89,6 +122,7 @@ export default function Products() {
     setForm({
       name: product.name,
       category: product.category.name,
+      saleId: product.sale?.id ?? "",
       sku: product.sku,
       price: String(product.pricePaisa / 100),
       originalPrice: product.originalPrice
@@ -118,6 +152,7 @@ export default function Products() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          saleId: form.saleId || null,
           id: editing,
           price: Number(form.price),
           originalPrice: form.originalPrice ? Number(form.originalPrice) : null,
@@ -173,6 +208,28 @@ export default function Products() {
       setUploadError("Images must be 5 MB or smaller.");
       return;
     }
+    const size = await new Promise<{ w: number; h: number } | null>((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        resolve({ w: img.naturalWidth, h: img.naturalHeight });
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        resolve(null);
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+    if (!size) {
+      setUploadError("This image could not be read. Choose another file.");
+      return;
+    }
+    const sizeError = checkDimensions(size.w, size.h, productImageSpec);
+    if (sizeError) {
+      setUploadError(sizeError);
+      return;
+    }
     setUploading(true);
     try {
       const body = new FormData();
@@ -209,10 +266,10 @@ export default function Products() {
     <>
       <div className={s.titleRow}>
         <div>
-          <div className={s.eyebrow}>The collection</div>
-          <h1>Good tech. Great presentation.</h1>
+          <div className={s.eyebrow}>Catalogue</div>
+          <h1>Products</h1>
           <p className={s.muted}>
-            Manage your catalogue, stock and what customers see.
+            Add products, update prices and stock, and choose what shows in the store.
           </p>
         </div>
         <button
@@ -236,7 +293,7 @@ export default function Products() {
         <form className={s.panel} onSubmit={submit}>
           <div className={s.titleRow}>
             <div>
-              <h2>{editing ? "Edit product" : "A new addition"}</h2>
+              <h2>{editing ? "Edit product" : "New product"}</h2>
               <p className={s.muted}>Prices are in Pakistani rupees (PKR).</p>
             </div>
             <button
@@ -253,7 +310,6 @@ export default function Products() {
             {(
               [
                 { key: "name", label: "Product name", required: true },
-                { key: "category", label: "Category", required: true },
                 { key: "sku", label: "SKU", required: true },
                 {
                   key: "price",
@@ -279,7 +335,7 @@ export default function Products() {
                   required: true,
                 },
                 { key: "warranty", label: "Warranty / returns promise" },
-                { key: "imageUrl", label: "Product image URL or local path" },
+                { key: "imageUrl", label: "Product image (uploaded path or HTTPS URL)" },
               ] as const
             ).map((field) => (
               <label
@@ -303,6 +359,48 @@ export default function Products() {
                 />
               </label>
             ))}
+            <label className={s.field}>
+              Category
+              <select
+                required
+                value={form.category}
+                onChange={(e) => change("category", e.target.value)}
+              >
+                <option value="">Select a category…</option>
+                {[...new Set([...categories, ...(form.category ? [form.category] : [])])].map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <span style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                <input
+                  placeholder="New category name"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                />
+                <button type="button" className={s.secondary} onClick={() => void addCategory()}>
+                  Add
+                </button>
+              </span>
+            </label>
+            <label className={s.field}>
+              Sale
+              <select
+                value={form.saleId}
+                onChange={(e) => change("saleId", e.target.value)}
+              >
+                <option value="">Not on sale</option>
+                {sales.map((sale) => (
+                  <option key={sale.id} value={sale.id}>
+                    {sale.title} ({sale.discountPercent}% off)
+                  </option>
+                ))}
+              </select>
+              <small className={s.note} style={{ margin: 0 }}>
+                Create sales under Sales. The discount applies to the selling price.
+              </small>
+            </label>
             <div
               className={s.wide}
               style={{
@@ -350,8 +448,10 @@ export default function Products() {
                   />
                 </label>
                 <p className={s.note}>
-                  JPG, PNG or WebP · up to 5 MB and 20 megapixels. Images are
-                  optimized automatically. Save the product to apply your image.
+                  Required: square image, at least {productImageSpec.minWidth} ×{" "}
+                  {productImageSpec.minHeight} px (recommended{" "}
+                  {productImageSpec.recommended}). JPG, PNG or WebP, up to 5 MB.
+                  Save the product to apply your image.
                 </p>
                 {uploadError && (
                   <p
@@ -397,7 +497,7 @@ export default function Products() {
                 checked={form.featured}
                 onChange={(e) => change("featured", e.target.checked)}
               />
-              Featured collection
+              Featured product
             </label>
           </div>
           <div className={s.actions}>

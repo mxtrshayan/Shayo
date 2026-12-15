@@ -8,28 +8,22 @@ export default function Help() {
   return (
     <StoreShell>
       <article className="help-page page-width">
-        <div className="eyebrow">REAL PEOPLE. STRAIGHT ANSWERS.</div>
-        <h1>
-          Here to
-          <br />
-          <span>make it easier.</span>
-        </h1>
+        <h1>Help</h1>
         <section id="delivery">
-          <h2>Delivery across Pakistan</h2>
+          <h2>Delivery in {settings.deliveryCity}</h2>
           <p>
-            Delivery costs {money(settings.deliveryFeePaisa / 100)}, with free
-            delivery on orders of {money(settings.freeDeliveryPaisa / 100)} or
-            more. Your final delivery fee appears at checkout before you place
-            your order.
+            We deliver in {settings.deliveryCity} only. Delivery costs{" "}
+            {money(settings.deliveryFeePaisa / 100)}. Orders of{" "}
+            {money(settings.freeDeliveryPaisa / 100)} or more get free
+            delivery. You see the delivery fee at checkout before you order.
           </p>
           <p>
-            Our team confirms availability and delivery timing after you order.
-            Courier coverage and timing depend on your address. Contact us
-            before ordering if you need delivery by a particular date.
+            {settings.deliveryNote} Contact us before ordering if you need
+            delivery by a particular date.
           </p>
         </section>
         <section>
-          <h2>Payments, made simple</h2>
+          <h2>Payments</h2>
           <p>
             Cash on delivery is available. If wallet transfers are enabled,
             checkout displays the account details and asks for your transfer
@@ -38,7 +32,7 @@ export default function Help() {
           </p>
         </section>
         <section id="returns">
-          <h2>Something not quite right?</h2>
+          <h2>Returns and problems</h2>
           <p>
             Contact us on WhatsApp with your order number, the issue, and photos
             if relevant. We’ll review the product condition and available remedy
@@ -52,7 +46,7 @@ export default function Help() {
           </p>
         </section>
         <section id="privacy">
-          <h2>Your details stay private</h2>
+          <h2>Privacy</h2>
           <p>
             We collect the name, phone number, delivery address, order details,
             and any instructions you submit to fulfil your order and provide
@@ -66,17 +60,8 @@ export default function Help() {
             requests.
           </p>
         </section>
-        <section>
-          <h2>A note about product visuals</h2>
-          <p>
-            Our catalogue uses AI-generated studio imagery to present the
-            collection. These visuals are illustrative. Ask our team to confirm
-            the exact appearance, available variants, and specifications of an
-            item before purchasing.
-          </p>
-        </section>
         <div className="help-contact">
-          <h2>Let’s sort it out.</h2>
+          <h2>Need help?</h2>
           <a
             href={whatsapp(settings.whatsappNumber)}
             className="button primary"

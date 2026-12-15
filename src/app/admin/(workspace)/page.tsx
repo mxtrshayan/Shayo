@@ -27,10 +27,10 @@ export default async function AdminPage() {
     <>
       <div className={s.titleRow}>
         <div>
-          <div className={s.eyebrow}>Your store, at a glance</div>
-          <h1>Let’s make good things happen.</h1>
+          <div className={s.eyebrow}>Overview</div>
+          <h1>Dashboard</h1>
           <p className={s.muted}>
-            A little clarity for your everyday operations.
+            Orders, stock and store activity.
           </p>
         </div>
         <Link href="/" className={s.secondary}>

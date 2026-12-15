@@ -16,7 +16,17 @@ const initial = {
   facebookUrl: "",
   instagramUrl: "",
   linkedinUrl: "",
+  tiktokUrl: "",
+  youtubeUrl: "",
+  announcementText: "",
+  heroSubtitle: "",
+  contactEmail: "",
+  businessHours: "",
+  storeAddress: "",
+  deliveryCity: "Karachi",
+  deliveryNote: "",
 };
+const initialToggles = { showAnnouncement: true, codEnabled: true };
 type Field = {
   key: keyof typeof initial;
   label: string;
@@ -25,22 +35,39 @@ type Field = {
 };
 const groups: { title: string; description: string; fields: Field[] }[] = [
   {
-    title: "The basics",
-    description: "The details that make this store yours.",
+    title: "Store details",
+    description: "The name and tagline shown across the store and in the browser tab.",
     fields: [
       { key: "storeName", label: "Store name" },
-      { key: "tagline", label: "Tagline" },
+      {
+        key: "tagline",
+        label: "Tagline (home page main heading)",
+        hint: "Shown as the big heading on the home page, in the footer and in the browser tab.",
+      },
       {
         key: "whatsappNumber",
         label: "WhatsApp number",
         hint: "Use international format, e.g. 923162609779.",
       },
+      { key: "contactEmail", label: "Contact email (optional)", type: "email" },
+      { key: "businessHours", label: "Business hours (optional)" },
+      { key: "storeAddress", label: "Store address (optional)" },
+    ],
+  },
+  {
+    title: "Home page text",
+    description: "The main heading and announcement bar customers see first.",
+    fields: [
+      { key: "heroSubtitle", label: "Home page sub-heading" },
+      { key: "announcementText", label: "Announcement bar text (optional)" },
     ],
   },
   {
     title: "Delivery & inventory",
     description: "All amounts below are in Pakistani rupees (PKR).",
     fields: [
+      { key: "deliveryCity", label: "Delivery city", hint: "Orders are accepted only from this city." },
+      { key: "deliveryNote", label: "Delivery note", hint: "Shown at checkout and on the help page." },
       {
         key: "deliveryFee",
         label: "Standard delivery fee (PKR)",
@@ -70,17 +97,20 @@ const groups: { title: string; description: string; fields: Field[] }[] = [
     ],
   },
   {
-    title: "Find you elsewhere",
-    description: "Optional HTTPS links to your social accounts.",
+    title: "Social links",
+    description: "Optional HTTPS links shown in the footer.",
     fields: [
       { key: "instagramUrl", label: "Instagram", type: "url" },
       { key: "facebookUrl", label: "Facebook", type: "url" },
+      { key: "tiktokUrl", label: "TikTok", type: "url" },
+      { key: "youtubeUrl", label: "YouTube", type: "url" },
       { key: "linkedinUrl", label: "LinkedIn", type: "url" },
     ],
   },
 ];
 export default function Settings() {
   const [form, setForm] = useState(initial),
+    [toggles, setToggles] = useState(initialToggles),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
     [loading, setLoading] = useState(true),
@@ -107,6 +137,10 @@ export default function Settings() {
           freeDelivery: String(settings.freeDeliveryPaisa / 100),
           lowStockThreshold: String(settings.lowStockThreshold),
         });
+        setToggles({
+          showAnnouncement: Boolean(settings.showAnnouncement),
+          codEnabled: Boolean(settings.codEnabled),
+        });
       })
       .catch(() => {
         setMessage("Unable to load settings. Refresh before editing.");
@@ -124,6 +158,7 @@ export default function Settings() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          ...toggles,
           deliveryFeePaisa: Math.round(Number(form.deliveryFee) * 100),
           freeDeliveryPaisa: Math.round(Number(form.freeDelivery) * 100),
           lowStockThreshold: Number(form.lowStockThreshold),
@@ -144,10 +179,10 @@ export default function Settings() {
     <>
       <div className={s.titleRow}>
         <div>
-          <div className={s.eyebrow}>The finer details</div>
-          <h1>A store that works your way.</h1>
+          <div className={s.eyebrow}>Settings</div>
+          <h1>Store settings</h1>
           <p className={s.muted}>
-            Keep your contact details, delivery rules and payments in sync.
+            Changes are saved to the live store immediately.
           </p>
         </div>
       </div>
@@ -176,7 +211,7 @@ export default function Settings() {
                       step={field.key === "lowStockThreshold" ? "1" : "0.01"}
                       required={
                         !field.label.includes("optional") &&
-                        !field.type?.includes("url")
+                        field.type !== "url"
                       }
                       value={form[field.key]}
                       onChange={(e) =>
@@ -196,6 +231,31 @@ export default function Settings() {
               </div>
             </section>
           ))}
+          <section className={s.panel}>
+            <h2>Options</h2>
+            <div className={s.checks}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={toggles.showAnnouncement}
+                  onChange={(e) =>
+                    setToggles((c) => ({ ...c, showAnnouncement: e.target.checked }))
+                  }
+                />
+                Show announcement bar
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={toggles.codEnabled}
+                  onChange={(e) =>
+                    setToggles((c) => ({ ...c, codEnabled: e.target.checked }))
+                  }
+                />
+                Allow cash on delivery
+              </label>
+            </div>
+          </section>
           <button className={s.button} disabled={busy}>
             <Save size={15} />
             {busy ? "Saving…" : "Save store settings"}

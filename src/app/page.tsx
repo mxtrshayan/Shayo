@@ -1,18 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Headphones,
-  Watch,
-  Speaker,
-  Zap,
   Truck,
   ShieldCheck,
   MessageCircle,
   PackageCheck,
-  ChevronDown,
   Plus,
   Minus,
 } from "lucide-react";
@@ -20,154 +15,134 @@ import { StoreShell } from "@/components/store-shell";
 import { ProductCard } from "@/components/product-card";
 import { useShop } from "@/components/shop-provider";
 import { money, whatsapp } from "@/lib/shop";
-const categories = [
-  ["All the good stuff", "All", PackageCheck],
-  ["Plug into your world", "Headphones", Headphones],
-  ["A little more connected", "Smartwatches", Watch],
-  ["Sound that goes places", "Speakers", Speaker],
-  ["Keep your day going", "Power Banks", Zap],
-] as const;
+
 export default function Home() {
   const shop = useShop(),
     [category, setCategory] = useState("All"),
     [faq, setFaq] = useState<number | null>(0);
-  const stage = useRef<HTMLDivElement>(null);
-  const featured = shop.products
+  const { settings } = shop;
+  const featured = shop.products.filter((p) => p.featured);
+  const shown = (featured.length ? featured : shop.products)
     .filter((p) => category === "All" || p.category === category)
-    .slice(0, 4);
+    .slice(0, 8);
+  const onSale = shop.products.filter((p) => p.salePercent).slice(0, 4);
+  const heroProduct =
+    shop.products.find((p) => p.image) ?? null;
   return (
     <StoreShell>
       <section className="home-hero">
         <div className="hero-copy">
           <div className="eyebrow">
-            <i /> THE EVERYDAY, UPGRADED.
+            <i /> {settings.storeName}
           </div>
-          <h1>
-            Good tech.
-            <br />
-            Great days.<span className="hero-period">*</span>
-          </h1>
-          <p>
-            For your commute. Your playlist. Your everyday.
-            <br className="desktop-break" /> Discover little upgrades that make
-            a big difference.
-          </p>
+          <h1>{settings.tagline}</h1>
+          <p>{settings.heroSubtitle}</p>
           <Link className="button primary" href="/products">
-            Find your next favourite <ArrowUpRight size={19} />
+            Shop now <ArrowUpRight size={19} />
           </Link>
-          <div className="hero-footnote">
-            <span className="tiny-star">✳</span> Thoughtfully picked. Fairly
-            priced.
-            <br />
-            Delivered anywhere in Pakistan.
-          </div>
         </div>
-        <div
-          className="hero-scene"
-          ref={stage}
-          onPointerMove={(e) => {
-            if (!stage.current) return;
-            const b = stage.current.getBoundingClientRect();
-            stage.current.style.setProperty(
-              "--rx",
-              `${-(e.clientY - b.top - b.height / 2) / 55}deg`,
-            );
-            stage.current.style.setProperty(
-              "--ry",
-              `${(e.clientX - b.left - b.width / 2) / 55}deg`,
-            );
-          }}
-          onPointerLeave={() => {
-            stage.current?.style.setProperty("--rx", "0deg");
-            stage.current?.style.setProperty("--ry", "0deg");
-          }}
-        >
-          <span className="scene-top">THE SOUND OF A BETTER DAY</span>
+        <div className="hero-scene">
           <div className="scene-orbit" />
-          <div className="hero-product">
-            <img
-              src="/images/studio-headphones.webp"
-              alt="Ivory Studio One wireless headphones with orange ear cushions"
-              fetchPriority="high"
-            />
-          </div>
-          <div className="floating-note">
-            <span className="status-dot" /> YOUR WORLD. ON MUTE.
-            <Headphones size={16} />
-          </div>
-          <div className="scene-bottom">
-            <div>
-              <small>MEET YOUR NEW DAILY ESSENTIAL</small>
-              <strong>Studio One Headphones</strong>
+          {heroProduct && (
+            <div className="hero-product">
+              <img
+                src={heroProduct.image!}
+                alt={heroProduct.name}
+                fetchPriority="high"
+              />
             </div>
-            <Link
-              href="/products/studio-one-headphones"
-              className="scene-arrow"
-              aria-label="Explore Studio One headphones"
-            >
-              <ArrowUpRight size={24} />
-            </Link>
-          </div>
-          <span className="scene-index">01 — THE AUDIO EDIT</span>
+          )}
+          {heroProduct && (
+            <div className="scene-bottom">
+              <div>
+                <small>{heroProduct.category}</small>
+                <strong>{heroProduct.name}</strong>
+              </div>
+              <Link
+                href={`/products/${heroProduct.slug}`}
+                className="scene-arrow"
+                aria-label={`View ${heroProduct.name}`}
+              >
+                <ArrowUpRight size={24} />
+              </Link>
+            </div>
+          )}
         </div>
       </section>
       <div className="benefits-strip">
         <div>
           <Truck size={18} />
-          <span>Pakistan-wide delivery</span>
+          <span>Delivery in {settings.deliveryCity}</span>
         </div>
-        <span className="strip-dot">✳</span>
+        <span className="strip-dot">•</span>
         <div>
           <PackageCheck size={18} />
-          <span>Cash on delivery</span>
+          <span>
+            {settings.codEnabled ? "Cash on delivery" : "Wallet payments"}
+          </span>
         </div>
-        <span className="strip-dot">✳</span>
+        <span className="strip-dot">•</span>
         <div>
           <ShieldCheck size={18} />
-          <span>Thoughtfully selected</span>
+          <span>Quality checked</span>
         </div>
-        <span className="strip-dot">✳</span>
+        <span className="strip-dot">•</span>
         <div>
           <MessageCircle size={18} />
-          <span>Real people. Real support.</span>
+          <span>WhatsApp support</span>
         </div>
       </div>
+      {shop.sale && (
+        <section className="sale-strip page-width">
+          {shop.sale.bannerImage && (
+            <img src={shop.sale.bannerImage} alt={shop.sale.title} />
+          )}
+          <div>
+            <span className="eyebrow">SALE · {shop.sale.discountPercent}% OFF</span>
+            <h2>{shop.sale.title}</h2>
+            {shop.sale.description && <p>{shop.sale.description}</p>}
+            <Link className="button primary" href="/products?sale=1">
+              Shop the sale <ArrowRight size={17} />
+            </Link>
+          </div>
+        </section>
+      )}
+      {onSale.length > 0 && (
+        <section className="collection-section page-width">
+          <div className="section-top">
+            <div>
+              <h2>On sale</h2>
+            </div>
+            <Link className="arrow-link" href="/products?sale=1">
+              See all sale items <ArrowUpRight size={17} />
+            </Link>
+          </div>
+          <div className="product-grid">
+            {onSale.map((p, i) => (
+              <ProductCard product={p} index={i} key={p.id} />
+            ))}
+          </div>
+        </section>
+      )}
       <section className="collection-section page-width" id="collection">
         <div className="section-top">
           <div>
-            <span className="eyebrow">SMALL UPGRADES. BIG ENERGY.</span>
-            <h2>
-              Your everyday,
-              <br />
-              <span>with a little extra.</span>
-            </h2>
+            <h2>Featured products</h2>
           </div>
           <div className="section-description">
-            <p>
-              The useful. The beautiful. The why-didn’t-I-get-this-sooner.
-              <br />
-              Meet the things you’ll reach for, every single day.
-            </p>
             <Link className="arrow-link" href="/products">
-              Explore the whole collection <ArrowUpRight size={17} />
+              View all products <ArrowUpRight size={17} />
             </Link>
           </div>
         </div>
         <div className="category-tabs" aria-label="Filter featured products">
-          {[
-            "All",
-            "Wireless Earbuds",
-            "Headphones",
-            "Smartwatches",
-            "Speakers",
-            "Power Banks",
-          ].map((c) => (
+          {["All", ...shop.categories].map((c) => (
             <button
               key={c}
               onClick={() => setCategory(c)}
               className={category === c ? "selected" : ""}
             >
-              {c === "All" ? "All the good stuff" : c}
+              {c}
             </button>
           ))}
         </div>
@@ -184,153 +159,75 @@ export default function Home() {
               Try again
             </button>
           </div>
-        ) : featured.length ? (
+        ) : shown.length ? (
           <div className="product-grid">
-            {featured.map((p, i) => (
+            {shown.map((p, i) => (
               <ProductCard product={p} index={i} key={p.id} />
             ))}
           </div>
         ) : (
           <div className="empty-state">
-            <p>More good things are on their way.</p>
+            <p>No products in this category yet.</p>
             <Link href="/products" className="arrow-link">
               Browse all products <ArrowRight size={15} />
             </Link>
           </div>
         )}
       </section>
-      <section className="audio-feature page-width">
-        <div className="audio-copy">
-          <div className="eyebrow">
-            <i /> LESS NOISE. MORE YOU.
-          </div>
-          <h2>
-            Find your
-            <br />
-            <em>happy frequency.</em>
-          </h2>
-          <p>
-            For the main-character walk. The deep-focus hour.
-            <br />
-            The one song you always play twice.
-          </p>
-          <Link
-            className="button cream"
-            href="/products?category=Wireless%20Earbuds"
-          >
-            Meet your sound <ArrowUpRight size={18} />
-          </Link>
-          <small>THE AUDIO ESSENTIALS — SHAYO</small>
-        </div>
-        <div className="audio-visual">
-          <div className="sound-ring ring-one" />
-          <div className="sound-ring ring-two" />
-          <div className="sound-ring ring-three" />
-          <img
-            src="/images/buds.webp"
-            alt="Sonic Buds Air wireless earbuds and charging case"
-            loading="lazy"
-          />
-          <span className="audio-caption">
-            A LITTLE SPACE
-            <br />
-            FOR YOURSELF.
-          </span>
-        </div>
-      </section>
       <section className="category-section page-width">
         <div className="section-top">
           <div>
-            <span className="eyebrow">WHAT’S YOUR EVERYDAY MISSING?</span>
-            <h2>
-              There’s a good
-              <br />
-              <span>thing for that.</span>
-            </h2>
+            <h2>Shop by category</h2>
           </div>
           <Link href="/products" className="arrow-link">
-            Find your thing <ArrowUpRight size={16} />
+            All products <ArrowUpRight size={16} />
           </Link>
         </div>
         <div className="category-grid">
-          {categories.slice(1).map(([caption, c, Icon], i) => (
+          {shop.categories.map((c, i) => (
             <Link
               href={`/products?category=${encodeURIComponent(c)}`}
               className="category-tile"
               key={c}
             >
-              <span className="category-number">0{i + 1}</span>
-              <Icon size={38} strokeWidth={1} />
+              <span className="category-number">
+                {String(i + 1).padStart(2, "0")}
+              </span>
               <div>
-                <small>{caption}</small>
-                <h3>{c === "Power Banks" ? "Power & charging" : c}</h3>
+                <h3>{c}</h3>
               </div>
               <ArrowUpRight size={20} />
             </Link>
           ))}
         </div>
       </section>
-      <section className="brand-note">
-        <div className="page-width brand-note-inner">
-          <span className="brand-asterisk">✳</span>
-          <div>
-            <div className="eyebrow">NOT MORE STUFF. MORE GOOD DAYS.</div>
-            <h2>
-              Life’s complicated.
-              <br />
-              Your tech shouldn’t be.
-            </h2>
-            <p>
-              We’re SHAYO. We find well-designed, useful tech and make it easy
-              to get your hands on. Clear prices. A simpler checkout. People you
-              can actually talk to.
-            </p>
-            <Link href="/about" className="arrow-link">
-              A little more about us <ArrowUpRight size={17} />
-            </Link>
-          </div>
-          <div className="brand-side-note">
-            BUILT FOR YOUR WORLD.
-            <br />
-            ROOTED IN PAKISTAN.
-            <br />
-            <span>اچھی ٹیک، اچھے دن۔</span>
-          </div>
-        </div>
-      </section>
       <section className="faq-section page-width">
         <div>
-          <span className="eyebrow">GOOD QUESTIONS. STRAIGHT ANSWERS.</span>
-          <h2>
-            A little clarity.
-            <br />
-            <span>A lot less hassle.</span>
-          </h2>
-          <p>Still wondering about something?</p>
-          <a
-            className="arrow-link"
-            href={whatsapp(shop.settings.whatsappNumber)}
-          >
-            Let’s talk on WhatsApp <ArrowUpRight size={17} />
+          <h2>Questions</h2>
+          <p>Need something else? Message us.</p>
+          <a className="arrow-link" href={whatsapp(settings.whatsappNumber)}>
+            Chat on WhatsApp <ArrowUpRight size={17} />
           </a>
         </div>
         <div className="faq-list">
           {[
             [
-              "Do you deliver to my city?",
-              "We deliver across Pakistan. Delivery cost is shown before you place your order, and we confirm timing with you after ordering.",
+              "Where do you deliver?",
+              `${settings.deliveryNote} Orders outside ${settings.deliveryCity} cannot be placed at the moment.`,
             ],
             [
-              "Can I pay when my order arrives?",
-              "Yes. Choose cash on delivery at checkout and pay the courier when your order arrives. Enabled wallet transfer options are also shown at checkout.",
+              "How can I pay?",
+              settings.codEnabled
+                ? "Pay cash when your order arrives. If wallet payments are enabled, you will also see Easypaisa or JazzCash details at checkout."
+                : "Pay by Easypaisa or JazzCash transfer. The account details are shown at checkout.",
             ],
             [
               "How much is delivery?",
-              `Delivery is ${money(shop.settings.deliveryFeePaisa / 100)}. Orders of ${money(shop.settings.freeDeliveryPaisa / 100)} or more qualify for free delivery. Your exact total is always shown before ordering.`,
+              `Delivery is ${money(settings.deliveryFeePaisa / 100)}. Orders of ${money(settings.freeDeliveryPaisa / 100)} or more get free delivery. You see the total before you order.`,
             ],
             [
-              "How can I get help with my order?",
-              "Use Track your order with your order number and mobile number, or message our team on WhatsApp. For product issues or return requests, contact us with your order details.",
+              "How do I track or change my order?",
+              "Use Track order with your order number and mobile number, or message us on WhatsApp with your order details.",
             ],
           ].map(([q, a], i) => (
             <div className="faq-item" key={q}>
@@ -347,12 +244,6 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <div className="closing-line page-width">
-        <span>GOOD TECH. GOOD ENERGY. GOOD TO GO.</span>
-        <Link href="/products">
-          Make your everyday better <ArrowRight size={18} />
-        </Link>
-      </div>
     </StoreShell>
   );
 }

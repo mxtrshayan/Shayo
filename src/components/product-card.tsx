@@ -27,12 +27,12 @@ export function ProductCard({
         </Link>
         <span className="product-label">
           {p.stock < 1
-            ? "OUT OF STOCK"
-            : p.oldPrice
-              ? "A GOOD FIND"
+            ? "Out of stock"
+            : p.salePercent
+              ? `${p.salePercent}% off`
               : p.badge
-                ? "THE SHAYO EDIT"
-                : "EVERYDAY ESSENTIAL"}
+                ? "Featured"
+                : p.category}
         </span>
         <button
           className={`save-btn ${saved ? "is-saved" : ""}`}
@@ -43,7 +43,7 @@ export function ProductCard({
           <Heart size={17} fill={saved ? "currentColor" : "none"} />
         </button>
         <Link className="quick-view" href={`/products/${p.slug}`}>
-          A closer look <ArrowUpRight size={16} />
+          View product <ArrowUpRight size={16} />
         </Link>
       </div>
       <div className="product-info">

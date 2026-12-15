@@ -37,10 +37,10 @@ function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
           <h1>
             {shop.error
               ? "Unable to load this product."
-              : "This good thing is unavailable."}
+              : "This product is unavailable."}
           </h1>
           <Link href="/products" className="button primary">
-            Explore the collection
+            Browse products
           </Link>
         </div>
       </StoreShell>
@@ -49,7 +49,7 @@ function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
     <StoreShell>
       <div className="page-width detail-page">
         <Link href="/products" className="arrow-link back">
-          <ArrowLeft size={15} /> Back to the good stuff
+          <ArrowLeft size={15} /> Back to products
         </Link>
         <div className="detail-grid">
           <div>
@@ -58,7 +58,9 @@ function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
                 src={image || p.image || "/images/studio-headphones.webp"}
                 alt={p.name}
               />
-              <span className="product-label">THE EVERYDAY EDIT</span>
+              {p.salePercent ? (
+                <span className="product-label">{p.salePercent}% off</span>
+              ) : null}
             </div>
             {p.images?.length > 1 && (
               <div className="image-thumbnails">
@@ -91,9 +93,9 @@ function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
               <i />
               {p.stock > 0
                 ? p.stock <= 5
-                  ? `Only ${p.stock} left — make it yours.`
-                  : "In stock. Ready for your everyday."
-                : "Out of stock. More good things soon."}
+                  ? `Only ${p.stock} left.`
+                  : "In stock."
+                : "Out of stock."}
             </div>
             <div className="detail-buy">
               <div className="quantity">
@@ -121,7 +123,7 @@ function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
                   shop.setBagOpen(true);
                 }}
               >
-                Add to your bag <Plus size={18} />
+                Add to cart <Plus size={18} />
               </button>
               <button
                 className="detail-save icon-btn"
@@ -139,32 +141,28 @@ function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
               <div>
                 <Truck size={18} />
                 <span>
-                  Nationwide delivery. Free over{" "}
+                  Delivery in {shop.settings.deliveryCity} only. Free over{" "}
                   {money(shop.settings.freeDeliveryPaisa / 100)}.
                 </span>
               </div>
               <div>
                 <ShieldCheck size={18} />
-                <span>Cash on delivery. Clear prices. Easy ordering.</span>
+                <span>{shop.settings.codEnabled ? "Cash on delivery available." : "Pay by wallet transfer."}</span>
               </div>
               <div>
                 <MessageCircle size={18} />
                 <a href={whatsapp(shop.settings.whatsappNumber)}>
-                  A question before you choose? Talk to us ↗
+                  Questions? Chat with us on WhatsApp
                 </a>
               </div>
             </div>
             <details open>
-              <summary>The good details</summary>
+              <summary>Description</summary>
               <p>{p.description}</p>
-              <small>
-                AI-generated product visuals are illustrative. Confirm exact
-                appearance and specifications with our team before ordering.
-              </small>
             </details>
             {p.specifications?.length > 0 && (
               <details>
-                <summary>A closer look at the specs</summary>
+                <summary>Specifications</summary>
                 <dl>
                   {p.specifications.map((s) => (
                     <div key={s.label}>
@@ -186,12 +184,10 @@ function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
         <div className="related-section">
           <div className="section-top">
             <h2>
-              A few more
-              <br />
-              <span>good companions.</span>
+You may also like
             </h2>
             <Link href="/products" className="arrow-link">
-              Explore all <ArrowRight size={16} />
+              View all <ArrowRight size={16} />
             </Link>
           </div>
           <div className="product-grid">

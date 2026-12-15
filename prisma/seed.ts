@@ -72,7 +72,28 @@ const catalogue = [
       "A compact charging essential with a clean ivory finish. Confirm device compatibility, supported output, included cables, and plug type with our team before placing your order.",
   },
 ];
+const baseCategories = [
+  "Chargers",
+  "Power Banks",
+  "Cables",
+  "Phone Covers",
+  "OTG & USB",
+  "Card Readers",
+  "Hands-free & Earbuds",
+];
 async function main() {
+  for (const [index, name] of baseCategories.entries()) {
+    const slug = name
+      .toLowerCase()
+      .replace(/&/g, "and")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    await prisma.category.upsert({
+      where: { slug },
+      update: {},
+      create: { name, slug, sortOrder: index },
+    });
+  }
   for (const item of catalogue) {
     const slug = item.category.toLowerCase().replaceAll(" ", "-");
     const category = await prisma.category.upsert({

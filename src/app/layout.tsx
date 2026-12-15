@@ -16,9 +16,9 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "SHAYO — Your everyday tech, delivered.",
+  title: "SHAYO — Phone accessories and gadgets in Karachi",
   description:
-    "Thoughtfully chosen tech gadgets and accessories, delivered across Pakistan.",
+    "Chargers, power banks, cables, phone covers, earbuds and more. Delivery in Karachi.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
