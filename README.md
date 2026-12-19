@@ -55,7 +55,7 @@ Commerce and admin API integration checks use disposable records/database copies
 
 ## Hosting
 
-The site currently runs locally. Deploy to a Node.js host with persistent SQLite storage (or migrate to a production database), persistent product upload storage, HTTPS, and a secure SESSION_SECRET. Payment gateway charges, courier booking, email/SMS notifications, and public hosting are not configured.
+The site currently runs locally. For Azure App Service on Linux, configure `DATABASE_URL=file:/home/data/shayo.db` and `APP_DATA_DIR=/home/data`; create `/home/data` before applying migrations. The SQLite database and admin-uploaded product images then live in persistent App Service storage. Keep the app at one instance while using SQLite. Set HTTPS and a secure `SESSION_SECRET` before enabling admin access. Payment gateway charges, courier booking, email/SMS notifications, and public hosting are not configured.
 
 ## Reinstall dependencies and free disk space
 

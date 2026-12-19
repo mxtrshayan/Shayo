@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { authorizedAdmin, validOrigin } from "../security";
 import { checkDimensions, imageSpecs } from "@/lib/image-spec";
+import { getProductUploadDirectory } from "@/lib/persistent-storage";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024;
@@ -130,7 +131,7 @@ export async function POST(request: Request) {
   }
   try {
     const filename = `${randomUUID()}.webp`;
-    const directory = path.join(process.cwd(), "public", "uploads", "products");
+    const directory = getProductUploadDirectory();
     await mkdir(directory, { recursive: true });
     await writeFile(path.join(directory, filename), output, { flag: "wx" });
     return NextResponse.json(
