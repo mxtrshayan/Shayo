@@ -23,9 +23,14 @@ jobs:
         with:
           node-version: '22.x'
 
-      - name: npm install, build, and test
+      - name: Install dependencies, generate Prisma client, build, and test
+        env:
+          # Prisma config requires a URL during build; use an ephemeral SQLite file here.
+          # The deployed app gets its real persistent DATABASE_URL from App Service settings.
+          DATABASE_URL: file:./build.db
         run: |
           npm install
+          npm run db:generate
           npm run build --if-present
           npm run test --if-present
 
@@ -47,7 +52,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: node-app
-      
+
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -62,4 +67,4 @@ jobs:
           app-name: 'shayo-store-99'
           slot-name: 'Production'
           package: .
-          
+
