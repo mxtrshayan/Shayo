@@ -16,7 +16,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "SHAYO — Phone accessories and gadgets in Karachi",
+  title: "SHAYON — Phone accessories and gadgets in Karachi",
   description:
     "Chargers, power banks, cables, phone covers, earbuds and more. Delivery in Karachi.",
 };

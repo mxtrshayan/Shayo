@@ -33,7 +33,7 @@ export default function AdminLogin() {
     <main className={s.login}>
       <section className={s.loginStory}>
         <Link href="/" className={s.brand}>
-          SHAYO<span>.</span>
+          SHAYON<span>.</span>
         </Link>
         <div>
           <div className={s.eyebrow} style={{ color: "#99998e" }}>
@@ -52,13 +52,13 @@ export default function AdminLogin() {
           </p>
         </div>
         <span style={{ fontSize: 11, color: "#99998e" }}>
-          SHAYO — Everyday tech, thoughtfully chosen.
+          SHAYON — Everyday tech, thoughtfully chosen.
         </span>
       </section>
       <section className={s.loginMain}>
         <div className={s.loginCard}>
           <Link href="/" className={`${s.brand} ${s.mobileBrand}`}>
-            SHAYO<span>.</span>
+            SHAYON<span>.</span>
           </Link>
           <div className={s.eyebrow}>
             <LockKeyhole

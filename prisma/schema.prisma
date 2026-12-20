@@ -157,7 +157,7 @@ model OrderStatusHistory {
 
 model StoreSettings {
   id                 String  @id @default("default")
-  storeName          String  @default("SHAYO")
+  storeName          String  @default("SHAYON")
   tagline            String  @default("Your everyday tech, delivered.")
   whatsappNumber     String  @default("03162609779")
   easypaisaTitle     String  @default("SHAYAN")

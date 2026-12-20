@@ -51,7 +51,7 @@ export type StoreSettings = {
   codEnabled: boolean;
 };
 export const defaultSettings: StoreSettings = {
-  storeName: "SHAYO",
+  storeName: "SHAYON",
   tagline: "Your everyday tech, delivered.",
   whatsappNumber: "03162609779",
   deliveryFeePaisa: 25000,

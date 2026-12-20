@@ -27,7 +27,7 @@ export default function AdminShell({
     <main className={s.shell}>
       <aside className={s.sidebar}>
         <Link href="/admin" className={s.brand}>
-          SHAYO<span>.</span>
+          SHAYON<span>.</span>
         </Link>
         <div>
           <div className={s.eyebrow}>Store workspace</div>
@@ -52,12 +52,12 @@ export default function AdminShell({
       <div className={s.workspace}>
         <header className={s.topbar}>
           <span>
-            SHAYO /{" "}
+            SHAYON /{" "}
             {links.find((link) => link.href === pathname)?.title ?? "Workspace"}
           </span>
           <div className={s.actions}>
             <span>Store administrator</span>
-            <div className={s.avatar}>S</div>
+            <div className={s.avatar}>N</div>
             <form action="/api/admin/logout" method="post">
               <button
                 className={s.secondary}
