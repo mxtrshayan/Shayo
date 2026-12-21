@@ -18,20 +18,28 @@ export function validOrigin(request: Request) {
     const requestUrl = new URL(request.url);
     const forwardedHost = request.headers
       .get("x-forwarded-host")
-      ?.split(",", 1)[0]
-      ?.trim();
-    const requestHost = (
-      process.env.WEBSITE_HOSTNAME ??
-      forwardedHost ??
-      request.headers.get("host") ??
-      requestUrl.host
-    ).toLowerCase();
+      ?.split(",")
+      .map((host) => host.trim());
+    const allowedHosts = [
+      process.env.WEBSITE_HOSTNAME,
+      ...(forwardedHost ?? []),
+      request.headers.get("host"),
+      requestUrl.host,
+    ]
+      .filter((host): host is string => Boolean(host))
+      .map((host) => {
+        try {
+          return new URL(`${originUrl.protocol}//${host}`).host.toLowerCase();
+        } catch {
+          return "";
+        }
+      });
 
     // Azure terminates HTTPS before forwarding requests to the app, so the
     // browser's https origin can differ from request.url's internal scheme.
     // Compare the public host and require HTTPS in production instead.
     return (
-      originUrl.host.toLowerCase() === requestHost &&
+      allowedHosts.includes(originUrl.host.toLowerCase()) &&
       (process.env.NODE_ENV !== "production" || originUrl.protocol === "https:")
     );
   } catch {
