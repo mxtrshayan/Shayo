@@ -16,7 +16,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { useShop } from "./shop-provider";
-import { money, whatsapp } from "@/lib/shop";
+import { money, otherServices, parentCompanyUrl, whatsapp } from "@/lib/shop";
 export function StoreShell({ children }: { children: ReactNode }) {
   const shop = useShop(),
     [menu, setMenu] = useState(false);
@@ -249,6 +249,27 @@ export function StoreShell({ children }: { children: ReactNode }) {
                   </a>
                 ))}
             </div>
+          </div>
+          <div className="footer-services">
+            <b>Other services</b>
+            {otherServices.map((service) => (
+              <a
+                key={service.title}
+                href={whatsapp(
+                  shop.settings.whatsappNumber,
+                  `Hi, I need help with: ${service.title}`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>{service.title}</span>
+                <small>{service.detail}</small>
+              </a>
+            ))}
+            <a href={parentCompanyUrl} target="_blank" rel="noopener noreferrer">
+              <span>Software development</span>
+              <small>Websites, apps and custom software by shyonlabs.tech</small>
+            </a>
           </div>
         </div>
         <div className="footer-bottomline">

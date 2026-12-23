@@ -77,6 +77,26 @@ export const defaultCategories = [
   "Hands-free & Earbuds",
 ];
 export const money = (value: number) => `Rs. ${value.toLocaleString("en-PK")}`;
-export function whatsapp(number: string) {
-  return "https://wa.me/" + number.replace(/\D/g, "").replace(/^0/, "92");
+export function whatsapp(number: string, message?: string) {
+  const base = "https://wa.me/" + number.replace(/\D/g, "").replace(/^0/, "92");
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
+// Extra services offered alongside the shop (shown in the footer). Each opens
+// WhatsApp with a ready-made message, except software development, which
+// links to the parent company's site.
+export const otherServices = [
+  {
+    title: "Money transfer",
+    detail: "Send money to Easypaisa, JazzCash or any bank account in Pakistan",
+  },
+  {
+    title: "Mobile software help",
+    detail: "Gmail and WhatsApp setup, account and phone software issues fixed",
+  },
+  { title: "Game top-ups", detail: "Top up your favourite mobile games" },
+  {
+    title: "Mobile loads & packages",
+    detail: "Balance loads and call, SMS and internet packages",
+  },
+] as const;
+export const parentCompanyUrl = "https://www.shyonlabs.tech/";

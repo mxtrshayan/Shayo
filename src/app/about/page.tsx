@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { StoreShell } from "@/components/store-shell";
 import { useShop } from "@/components/shop-provider";
+import { parentCompanyUrl } from "@/lib/shop";
 export default function About() {
   const { settings } = useShop();
   return (
@@ -29,25 +30,20 @@ export default function About() {
         </div>
         <div>
           <p>
-            {settings.storeName} is owned and run by{" "}
-            <a
-              href="https://www.shyonlabs.tech/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={parentCompanyUrl} target="_blank" rel="noopener noreferrer">
               Shyon Labs
-            </a>
-            , its parent company.
+            </a>{" "}
+            is the parent company of {settings.storeName} (shayon.shop).
           </p>
           <p>
-            Shyon Labs is owned by Shayan Shahid, a software engineer and tech
-            expert. He believes good products and services should be affordable,
-            so quality and fair prices guide everything we sell.
+            Shyon Labs was founded by Shayan Shahid, a software engineer and
+            tech expert. His aim is to provide quality products and services at
+            affordable prices, and that aim guides everything we sell.
           </p>
           <p>
             <a
               className="arrow-link"
-              href="https://www.shyonlabs.tech/"
+              href={parentCompanyUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
