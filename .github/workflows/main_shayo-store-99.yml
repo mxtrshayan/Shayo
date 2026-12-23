@@ -46,6 +46,7 @@ jobs:
             next.config.ts
             prisma
             prisma.config.ts
+            scripts/prestart.mjs
           include-hidden-files: true
 
   deploy:

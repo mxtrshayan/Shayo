@@ -11,7 +11,9 @@ export async function authorizedAdmin() {
 }
 export function validOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  if (!origin) return true;
+  // Browsers send Origin on cross-site mutations; when it is missing, fall back
+  // to Fetch Metadata and reject anything a browser marks as cross-site.
+  if (!origin) return request.headers.get("sec-fetch-site") !== "cross-site";
 
   try {
     const originUrl = new URL(origin);

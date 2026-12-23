@@ -3,17 +3,29 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createAdminSession } from "@/lib/auth";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { readBody, validOrigin } from "../security";
 const schema = z.object({
   email: z.string().trim().email().max(200),
   password: z.string().min(1).max(200),
 });
 const attempts = new Map<string, { count: number; until: number }>();
+// Compared against when the email is unknown, so response time does not
+// reveal which admin emails exist. Same cost factor as real admin hashes.
+let dummyHash: Promise<string> | null = null;
+const getDummyHash = () =>
+  (dummyHash ??= bcrypt.hash("unused-placeholder-password", 12));
 export async function POST(request: Request) {
   if (!validOrigin(request))
     return NextResponse.json(
       { error: "Invalid request origin." },
       { status: 403 },
+    );
+  const ipLimit = rateLimit(`login:${clientIp(request)}`, 30, 15 * 60_000);
+  if (!ipLimit.ok)
+    return tooManyRequests(
+      ipLimit.retryAfter,
+      "Too many sign-in attempts. Try again in 15 minutes.",
     );
   const parsed = schema.safeParse(await readBody(request));
   if (!parsed.success)
@@ -33,10 +45,11 @@ export async function POST(request: Request) {
     );
   try {
     const admin = await prisma.adminUser.findUnique({ where: { email } });
-    if (
-      !admin ||
-      !(await bcrypt.compare(parsed.data.password, admin.passwordHash))
-    ) {
+    const valid = await bcrypt.compare(
+      parsed.data.password,
+      admin?.passwordHash ?? (await getDummyHash()),
+    );
+    if (!admin || !valid) {
       attempts.set(email, {
         count: (attempt?.count ?? 0) + 1,
         until: attempt?.until ?? now + 900000,

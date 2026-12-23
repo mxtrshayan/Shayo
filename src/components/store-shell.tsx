@@ -96,7 +96,11 @@ export function StoreShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <header className="store-header">
-        <Link href="/" className="wordmark" aria-label="SHAYON home">
+        <Link
+          href="/"
+          className="wordmark"
+          aria-label={`${shop.settings.storeName} home`}
+        >
           {shop.settings.storeName.toLowerCase()}
         </Link>
         <nav

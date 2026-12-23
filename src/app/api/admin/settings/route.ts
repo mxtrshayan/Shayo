@@ -32,6 +32,18 @@ const schema = z
     showAnnouncement: z.boolean(),
     announcementText: z.string().trim().max(160).default(""),
     heroSubtitle: z.string().trim().min(2).max(240),
+    // Only images produced by our own upload endpoint may be used.
+    heroImage: z
+      .string()
+      .trim()
+      .max(200)
+      .refine(
+        (v) =>
+          !v ||
+          /^\/uploads\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/.test(v),
+        "Upload the hero image again.",
+      )
+      .default(""),
     contactEmail: z
       .string()
       .trim()
@@ -93,6 +105,7 @@ export async function PATCH(request: Request) {
         contactEmail: parsed.data.contactEmail || null,
         businessHours: parsed.data.businessHours || null,
         storeAddress: parsed.data.storeAddress || null,
+        heroImage: parsed.data.heroImage || null,
       };
       const saved = await tx.storeSettings.upsert({
         where: { id: "default" },

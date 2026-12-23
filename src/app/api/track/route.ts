@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const lookupSchema = z.object({
   orderNumber: z.string().trim().toUpperCase().min(6).max(60),
@@ -10,6 +11,9 @@ const lookupSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  // Slow down guessing of order number / phone combinations.
+  const limit = rateLimit(`track:${clientIp(request)}`, 20, 10 * 60_000);
+  if (!limit.ok) return tooManyRequests(limit.retryAfter);
   const parsed = lookupSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
     return Response.json(

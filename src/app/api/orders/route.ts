@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { effectivePricePaisa } from "@/lib/sale";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const orderSchema = z.object({
   items: z
@@ -34,6 +35,13 @@ const orderSchema = z.object({
 class CheckoutError extends Error {}
 
 export async function POST(request: Request) {
+  // Each order reserves stock, so cap how fast one client can place orders.
+  const limit = rateLimit(`order:${clientIp(request)}`, 10, 10 * 60_000);
+  if (!limit.ok)
+    return tooManyRequests(
+      limit.retryAfter,
+      "Too many orders from this connection. Please wait a few minutes or contact us on WhatsApp.",
+    );
   const parsed = orderSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
     return NextResponse.json(

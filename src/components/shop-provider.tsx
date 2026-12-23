@@ -34,13 +34,47 @@ type Shop = {
   refresh: () => Promise<void>;
 };
 const Context = createContext<Shop | null>(null);
-export function ShopProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<Product[]>([]),
-    [settings, setSettings] = useState(defaultSettings),
-    [categories, setCategories] = useState(defaultCategories),
-    [sale, setSale] = useState<SaleInfo | null>(null),
-    [loading, setLoading] = useState(true),
-    [error, setError] = useState("");
+export type InitialShop = {
+  products: Product[];
+  settings: StoreSettings;
+  categories: string[];
+  sale: SaleInfo | null;
+} | null;
+export function ShopProvider({
+  children,
+  initial,
+}: {
+  children: ReactNode;
+  initial: InitialShop;
+}) {
+  // Server-rendered store data is the initial state, so the first paint
+  // already reflects the admin's saved settings. Defaults are only used if
+  // the server could not reach the database.
+  const [products, setProducts] = useState<Product[]>(
+      initial?.products ?? [],
+    ),
+    [settings, setSettings] = useState<StoreSettings>(
+      initial?.settings ?? defaultSettings,
+    ),
+    [categories, setCategories] = useState(
+      initial?.categories ?? defaultCategories,
+    ),
+    [sale, setSale] = useState<SaleInfo | null>(initial?.sale ?? null),
+    [loading, setLoading] = useState(!initial),
+    [error, setError] = useState(""),
+    [seenInitial, setSeenInitial] = useState(initial);
+  // When the server re-renders the layout (router.refresh() or a fresh
+  // navigation), adopt the newer data so admin changes appear without a
+  // hard reload.
+  if (initial && initial !== seenInitial) {
+    setSeenInitial(initial);
+    setProducts(initial.products);
+    setSettings(initial.settings);
+    setCategories(initial.categories);
+    setSale(initial.sale);
+    setLoading(false);
+    setError("");
+  }
   const [lines, setLines] = useState<Line[]>([]),
     [saved, setSaved] = useState<string[]>([]),
     [ready, setReady] = useState(false),
@@ -67,7 +101,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     }
   }
   useEffect(() => {
-    void refresh();
+    if (!initial) void refresh();
     try {
       const cart = JSON.parse(localStorage.getItem("shayo-bag-v2") || "[]");
       const wish = JSON.parse(localStorage.getItem("shayo-saved-v2") || "[]");
@@ -84,6 +118,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         setSaved(wish.filter((x) => typeof x === "string"));
     } catch {}
     setReady(true);
+    // Runs once on mount; `initial` only matters for the first render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (ready) {
@@ -91,9 +127,6 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       localStorage.setItem("shayo-saved-v2", JSON.stringify(saved));
     }
   }, [lines, saved, ready]);
-  useEffect(() => {
-    document.title = `${settings.storeName} — ${settings.tagline}`;
-  }, [settings.storeName, settings.tagline]);
   useEffect(() => {
     if (toast) {
       const t = setTimeout(() => setToast(""), 3500);

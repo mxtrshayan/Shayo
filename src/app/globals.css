@@ -3382,3 +3382,30 @@ label > small {
     grid-template-columns: 1fr;
   }
 }
+
+/* Admin-uploaded home page hero image fills the whole scene panel. */
+.hero-scene.has-custom {
+  background: var(--soft);
+}
+.hero-custom-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+/* Shown only for the instant before streamed store data arrives. */
+.store-boot {
+  min-height: 100vh;
+  background: var(--paper);
+}
+/* Parent company section on the About page. */
+.about-family a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about-family p + p {
+  margin-top: 14px;
+}

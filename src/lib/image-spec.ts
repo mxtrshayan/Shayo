@@ -27,7 +27,24 @@ export const bannerImageSpec: ImageSpec = {
   maxRatio: 3.2,
   ratioText: "wide (about 8:3)",
 };
-export const imageSpecs = { product: productImageSpec, banner: bannerImageSpec };
+// The home page hero image fills the large panel beside the main heading. It is
+// cropped to fit (wide on desktop, closer to square on phones), so keep the
+// subject near the centre.
+export const heroImageSpec: ImageSpec = {
+  label: "Hero image",
+  minWidth: 1200,
+  minHeight: 900,
+  recommended: "1600 × 1200 px",
+  minRatio: 0.9,
+  maxRatio: 1.8,
+  ratioText: "landscape (about 4:3)",
+};
+export const imageSpecs = {
+  product: productImageSpec,
+  banner: bannerImageSpec,
+  hero: heroImageSpec,
+};
+export type ImageKind = keyof typeof imageSpecs;
 export function checkDimensions(
   width: number,
   height: number,

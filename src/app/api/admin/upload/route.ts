@@ -4,7 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { authorizedAdmin, validOrigin } from "../security";
-import { checkDimensions, imageSpecs } from "@/lib/image-spec";
+import { checkDimensions, imageSpecs, type ImageKind } from "@/lib/image-spec";
 import { getProductUploadDirectory } from "@/lib/persistent-storage";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -12,6 +12,11 @@ const MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024;
 const MAX_PIXELS = 20_000_000;
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const allowedFormats = new Set(["jpeg", "png", "webp"]);
+const maxOutput: Record<ImageKind, { width: number; height: number }> = {
+  product: { width: 1800, height: 1800 },
+  banner: { width: 2400, height: 1200 },
+  hero: { width: 2000, height: 1600 },
+};
 
 export async function POST(request: Request) {
   if (!(await authorizedAdmin()))
@@ -36,7 +41,7 @@ export async function POST(request: Request) {
     );
 
   let file: FormDataEntryValue | null;
-  let kind: "product" | "banner" = "product";
+  let kind: ImageKind = "product";
   try {
     // Bound the whole multipart stream, including requests without Content-Length.
     const reader = request.body?.getReader();
@@ -64,7 +69,9 @@ export async function POST(request: Request) {
       headers: { "Content-Type": request.headers.get("content-type")! },
     }).formData();
     file = form.get("image");
-    kind = form.get("kind") === "banner" ? "banner" : "product";
+    const requested = form.get("kind");
+    kind =
+      requested === "banner" || requested === "hero" ? requested : "product";
   } catch {
     return NextResponse.json(
       { error: "The image upload could not be read. Choose the file again." },
@@ -113,8 +120,7 @@ export async function POST(request: Request) {
     output = await image
       .rotate()
       .resize({
-        width: kind === "banner" ? 2400 : 1800,
-        height: kind === "banner" ? 1200 : 1800,
+        ...maxOutput[kind],
         fit: "inside",
         withoutEnlargement: true,
       })

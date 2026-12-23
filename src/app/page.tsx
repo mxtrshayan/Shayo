@@ -26,8 +26,11 @@ export default function Home() {
     .filter((p) => category === "All" || p.category === category)
     .slice(0, 8);
   const onSale = shop.products.filter((p) => p.salePercent).slice(0, 4);
-  const heroProduct =
-    shop.products.find((p) => p.image) ?? null;
+  const heroImage = settings.heroImage || null;
+  // Without an admin-chosen hero image, feature the first product photo.
+  const heroProduct = heroImage
+    ? null
+    : (shop.products.find((p) => p.image) ?? null);
   return (
     <StoreShell>
       <section className="home-hero">
@@ -41,8 +44,17 @@ export default function Home() {
             Shop now <ArrowUpRight size={19} />
           </Link>
         </div>
-        <div className="hero-scene">
-          <div className="scene-orbit" />
+        <div className={heroImage ? "hero-scene has-custom" : "hero-scene"}>
+          {heroImage ? (
+            <img
+              className="hero-custom-image"
+              src={heroImage}
+              alt={`${settings.storeName} featured products`}
+              fetchPriority="high"
+            />
+          ) : (
+            <div className="scene-orbit" />
+          )}
           {heroProduct && (
             <div className="hero-product">
               <img

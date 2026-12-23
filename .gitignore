@@ -45,3 +45,6 @@ next-env.d.ts
 prisma/*.db
 prisma/*.db-journal
 public/uploads/
+
+# Automatic database backups made by scripts/prestart.mjs
+/backups/

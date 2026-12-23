@@ -176,6 +176,7 @@ model StoreSettings {
   announcementText   String  @default("Delivery available in Karachi only.")
   heroTitle          String  @default("Phone accessories and gadgets in Karachi")
   heroSubtitle       String  @default("Chargers, power banks, cables, earbuds and more. Cash on delivery across Karachi.")
+  heroImage          String?
   contactEmail       String?
   businessHours      String?
   storeAddress       String?

@@ -1,6 +1,8 @@
 "use client";
-import { FormEvent, useEffect, useState } from "react";
-import { Save } from "lucide-react";
+import { Fragment, FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ImageUp, Save, Trash2 } from "lucide-react";
+import { checkDimensions, heroImageSpec } from "@/lib/image-spec";
 import s from "../../admin.module.css";
 const initial = {
   storeName: "",
@@ -58,7 +60,11 @@ const groups: { title: string; description: string; fields: Field[] }[] = [
     title: "Home page text",
     description: "The main heading and announcement bar customers see first.",
     fields: [
-      { key: "heroSubtitle", label: "Home page sub-heading" },
+      {
+      key: "heroSubtitle",
+      label: "Home page sub-heading",
+      hint: "The main heading is the tagline in Store details.",
+    },
       { key: "announcementText", label: "Announcement bar text (optional)" },
     ],
   },
@@ -114,7 +120,55 @@ export default function Settings() {
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
     [loading, setLoading] = useState(true),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [heroImage, setHeroImage] = useState(""),
+    [uploading, setUploading] = useState(false),
+    [uploadError, setUploadError] = useState("");
+  const router = useRouter();
+  async function uploadHero(file: File) {
+    setUploadError("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+      return setUploadError("Choose a JPG, PNG or WebP image.");
+    if (file.size > 5 * 1024 * 1024)
+      return setUploadError("Images must be 5 MB or smaller.");
+    const size = await new Promise<{ w: number; h: number } | null>(
+      (resolve) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          resolve({ w: img.naturalWidth, h: img.naturalHeight });
+          URL.revokeObjectURL(url);
+        };
+        img.onerror = () => {
+          resolve(null);
+          URL.revokeObjectURL(url);
+        };
+        img.src = url;
+      },
+    );
+    if (!size) return setUploadError("This image could not be read.");
+    const sizeError = checkDimensions(size.w, size.h, heroImageSpec);
+    if (sizeError) return setUploadError(sizeError);
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append("image", file);
+      body.append("kind", "hero");
+      const response = await fetch("/api/admin/upload", {
+        method: "POST",
+        body,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Unable to upload image.");
+      setHeroImage(data.path);
+      setMessage("Hero image uploaded. Select Save store settings to publish it.");
+      setError(false);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  }
   useEffect(() => {
     fetch("/api/admin/settings")
       .then(async (response) => {
@@ -137,6 +191,7 @@ export default function Settings() {
           freeDelivery: String(settings.freeDeliveryPaisa / 100),
           lowStockThreshold: String(settings.lowStockThreshold),
         });
+        setHeroImage(settings.heroImage ?? "");
         setToggles({
           showAnnouncement: Boolean(settings.showAnnouncement),
           codEnabled: Boolean(settings.codEnabled),
@@ -150,6 +205,7 @@ export default function Settings() {
   }, []);
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (uploading) return;
     setBusy(true);
     setMessage("");
     try {
@@ -159,6 +215,7 @@ export default function Settings() {
         body: JSON.stringify({
           ...form,
           ...toggles,
+          heroImage,
           deliveryFeePaisa: Math.round(Number(form.deliveryFee) * 100),
           freeDeliveryPaisa: Math.round(Number(form.freeDelivery) * 100),
           lowStockThreshold: Number(form.lowStockThreshold),
@@ -168,6 +225,9 @@ export default function Settings() {
       if (!response.ok) throw new Error(data.error);
       setMessage("Settings saved. Your changes are live in the store.");
       setError(false);
+      // Re-render server components so the storefront data held by the root
+      // layout picks up the new settings without a hard reload.
+      router.refresh();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to save settings.");
       setError(true);
@@ -196,7 +256,8 @@ export default function Settings() {
       ) : (
         <form onSubmit={save}>
           {groups.map((group) => (
-            <section className={s.panel} key={group.title}>
+            <Fragment key={group.title}>
+            <section className={s.panel}>
               <h2>{group.title}</h2>
               <p className={s.muted} style={{ fontSize: 12, marginBottom: 24 }}>
                 {group.description}
@@ -230,6 +291,70 @@ export default function Settings() {
                 ))}
               </div>
             </section>
+            {group.title === "Home page text" && (
+              <section className={s.panel}>
+                <h2>Home page hero image</h2>
+                <p className={s.muted} style={{ fontSize: 12, marginBottom: 24 }}>
+                  The large picture beside the main heading. Without one, the
+                  first product photo is shown.
+                </p>
+                <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
+                  {heroImage ? (
+                    <img
+                      src={heroImage}
+                      alt="Hero image preview"
+                      style={{ width: 280, aspectRatio: "4/3", objectFit: "cover", borderRadius: 10 }}
+                    />
+                  ) : (
+                    <div
+                      className={s.muted}
+                      style={{ width: 280, aspectRatio: "4/3", borderRadius: 10, border: "1px dashed currentColor", display: "grid", placeItems: "center", fontSize: 12 }}
+                    >
+                      No hero image yet
+                    </div>
+                  )}
+                  <div style={{ display: "grid", gap: 10, maxWidth: 360 }}>
+                    <label className={s.secondary} style={{ cursor: uploading ? "wait" : "pointer", display: "inline-flex", gap: 8, alignItems: "center", width: "fit-content" }}>
+                      <ImageUp size={16} />
+                      {uploading ? "Uploading…" : heroImage ? "Replace hero image" : "Upload hero image"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden
+                        disabled={uploading || busy}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (file) void uploadHero(file);
+                        }}
+                      />
+                    </label>
+                    <small className={s.note} style={{ margin: 0 }}>
+                      At least {heroImageSpec.minWidth} × {heroImageSpec.minHeight} px,{" "}
+                      {heroImageSpec.ratioText} (recommended {heroImageSpec.recommended}).
+                      JPG, PNG or WebP, up to 5 MB. Keep the subject centred; the
+                      image is cropped on phones.
+                    </small>
+                    {uploadError && (
+                      <small role="alert" className={s.message} data-error="true" style={{ margin: 0 }}>
+                        {uploadError}
+                      </small>
+                    )}
+                    {heroImage && (
+                      <button
+                        type="button"
+                        className={s.secondary}
+                        style={{ display: "inline-flex", gap: 8, alignItems: "center", width: "fit-content" }}
+                        onClick={() => setHeroImage("")}
+                      >
+                        <Trash2 size={15} /> Remove hero image
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+            </Fragment>
           ))}
           <section className={s.panel}>
             <h2>Options</h2>
@@ -256,7 +381,7 @@ export default function Settings() {
               </label>
             </div>
           </section>
-          <button className={s.button} disabled={busy}>
+          <button className={s.button} disabled={busy || uploading}>
             <Save size={15} />
             {busy ? "Saving…" : "Save store settings"}
           </button>

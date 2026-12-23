@@ -43,6 +43,7 @@ export type StoreSettings = {
   announcementText: string;
   heroTitle: string;
   heroSubtitle: string;
+  heroImage?: string | null;
   contactEmail?: string | null;
   businessHours?: string | null;
   storeAddress?: string | null;
