@@ -95,13 +95,20 @@ jobs:
           case "$db" in file:/home/data/*) ;; *) echo "::error::DATABASE_URL must be inside /home/data before a clean deploy. Deploy stopped; nothing was changed."; exit 1;; esac
           case "$data" in /home/data|/home/data/*) ;; *) echo "::error::APP_DATA_DIR must be /home/data before a clean deploy. Deploy stopped; nothing was changed."; exit 1;; esac
 
+      # A clean ZIP deploy needs a single .zip file, not a folder.
+      - name: Create deployment package
+        run: |
+          zip -qry "$RUNNER_TEMP/release.zip" .
+          ls -lh "$RUNNER_TEMP/release.zip"
+          unzip -l "$RUNNER_TEMP/release.zip" | grep -E " \.next/BUILD_ID$| scripts/prestart\.mjs$"
+
       - name: 'Deploy to Azure Web App'
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'shayo-store-99'
           slot-name: 'Production'
-          package: .
+          package: ${{ runner.temp }}/release.zip
           type: ZIP
           clean: true
           restart: true
