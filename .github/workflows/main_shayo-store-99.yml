@@ -80,6 +80,21 @@ jobs:
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_AEB3142580444EF496B5318A6343366A }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_62928D1E0BF94210A000FEDF12AE3355 }}
 
+      # The deploy below empties /home/site/wwwroot first, so files from old
+      # builds can never be served again. Products, orders, settings, uploaded
+      # images and database backups live in /home/data, which is never touched.
+      # Refuse to deploy if the app is ever configured to keep data elsewhere.
+      - name: Safety check - store data lives outside the app folder
+        run: |
+          settings=$(az webapp config appsettings list -g shayo-prod-rg -n shayo-store-99 \
+            --query "[?name=='DATABASE_URL' || name=='APP_DATA_DIR'].[name,value]" -o tsv)
+          db=$(echo "$settings" | awk '$1=="DATABASE_URL"{print $2}')
+          data=$(echo "$settings" | awk '$1=="APP_DATA_DIR"{print $2}')
+          echo "DATABASE_URL=$db"
+          echo "APP_DATA_DIR=$data"
+          case "$db" in file:/home/data/*) ;; *) echo "::error::DATABASE_URL must be inside /home/data before a clean deploy. Deploy stopped; nothing was changed."; exit 1;; esac
+          case "$data" in /home/data|/home/data/*) ;; *) echo "::error::APP_DATA_DIR must be /home/data before a clean deploy. Deploy stopped; nothing was changed."; exit 1;; esac
+
       - name: 'Deploy to Azure Web App'
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
@@ -87,4 +102,7 @@ jobs:
           app-name: 'shayo-store-99'
           slot-name: 'Production'
           package: .
+          type: ZIP
+          clean: true
+          restart: true
 
